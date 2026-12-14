@@ -1,0 +1,30 @@
+// Farben, Schriften und Maße als Variablen, hell und dunkel
+/* Farben: Bordeaux der Prinzen (#a60a43) und des UHC (#9b0000), Krongold als Akzent; Schrift wie uhc-prinzen.de: Outfit + Inter.
+   Layout: App-Hülle. Handy = kompakte Kopfzeile + Navigationsleiste unten + Plus-Knopf; ab 760px = Reiter oben, Inhalte in Spalten bis 1120px */
+:root{
+  --bg:#f6f1f2; --surface:#ffffff; --surface-2:#faf6f7; --fg:#23161b; --muted:#6f5d63; --rule:#ecdfe3;
+  --turf:#8c0b3b; --turf-2:#a60a43; --turf-ink:#ffffff;
+  --ball:#e8b64a; --ball-ink:#2b1a00;
+  --good:#16794a; --good-bg:#e1f3e9; --warn:#9a6300; --warn-bg:#fcf0d4; --bad:#c2410c; --bad-bg:#fdebe2; --idle:#f2e9ec;
+  --shadow:0 1px 2px rgba(60,10,30,.06),0 6px 20px rgba(60,10,30,.06);
+  --bar-top:rgba(140,11,59,.84); --bar-bottom:rgba(255,255,255,.74); --bar-edge:rgba(255,255,255,.55); --bar-line:rgba(60,10,30,.08); --bar-fill:#a60a43;
+  --font-display:"Outfit","Avenir Next",system-ui,sans-serif;
+  --font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --nav-h:64px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#140b0e; --surface:#1f1317; --surface-2:#28191f; --fg:#f4e9ed; --muted:#b59da5; --rule:#3a252d;
+  --turf:#6a0a2e; --turf-2:#8c0b3b; --turf-ink:#fbeef2;
+  --ball:#f0c86a; --ball-ink:#2b1a00;
+  --good:#5ccf8e; --good-bg:#11301f; --warn:#f0bf55; --warn-bg:#33270b; --bad:#f59a72; --bad-bg:#3b1a10; --idle:#2c1c22;
+  --shadow:0 0 0 1px var(--rule);
+  --bar-top:rgba(90,8,40,.82); --bar-bottom:rgba(31,19,23,.76); --bar-edge:rgba(255,255,255,.07); --bar-line:rgba(0,0,0,.35); --bar-fill:#d9467a;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#140b0e; --surface:#1f1317; --surface-2:#28191f; --fg:#f4e9ed; --muted:#b59da5; --rule:#3a252d;
+  --turf:#6a0a2e; --turf-2:#8c0b3b; --turf-ink:#fbeef2;
+  --ball:#f0c86a; --ball-ink:#2b1a00;
+  --good:#5ccf8e; --good-bg:#11301f; --warn:#f0bf55; --warn-bg:#33270b; --bad:#f59a72; --bad-bg:#3b1a10; --idle:#2c1c22;
+  --shadow:0 0 0 1px var(--rule);
+  --bar-top:rgba(90,8,40,.82); --bar-bottom:rgba(31,19,23,.76); --bar-edge:rgba(255,255,255,.07); --bar-line:rgba(0,0,0,.35); --bar-fill:#d9467a;
+  color-scheme:dark}

@@ -1,0 +1,4 @@
+﻿"Datum","Uhrzeit","Zeitzone","Name","Typ","Status","Währung","Brutto","Gebühr","Netto","Absender E-Mail-Adresse","Transaktionscode","Betreff","Hinweis"
+"04.04.2027","10:00:00","CET","Jan-Ole Beispiel","Zahlung von Freunden","Abgeschlossen","EUR","60,00","0,00","60,00","jo@example.com","1AB","","Beitrag Q1 und Q2"
+"06.04.2027","10:00:00","CET","","Bankgutschrift auf PayPal-Konto","Abgeschlossen","EUR","50,00","0,00","50,00","","2AB","",""
+"08.04.2027","10:00:00","CET","Jemand","Zahlung","Ausstehend","EUR","5,00","0,00","5,00","","3AB","",""

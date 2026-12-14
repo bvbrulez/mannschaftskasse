@@ -1,0 +1,9 @@
+"Umsätze Girokonto";"Zeitraum: 01.04.2027 - 09.05.2027"
+
+"Auftragskonto";"Buchungstag";"Valutadatum";"Buchungstext";"Verwendungszweck";"Beguenstigter/Zahlungspflichtiger";"Kontonummer/IBAN";"BIC (SWIFT-Code)";"Betrag";"Waehrung";"Info"
+"DE00123";"02.04.27";"02.04.27";"GUTSCHR. UEBERWEISUNG";"Beitrag Q2 2027";"Anton Muster";"DE001";"HASPDEHHXXX";"30,00";"EUR";"Umsatz gebucht"
+"DE00123";"03.04.27";"03.04.27";"GUTSCHR. UEBERWEISUNG";"Mitgliedsbeitrag";"Jürgen Probe";"DE002";"HASPDEHHXXX";"90,00";"EUR";"Umsatz gebucht"
+"DE00123";"05.04.27";"05.04.27";"FOLGELASTSCHRIFT";"Platzmiete April Wesselblek";"Uhlenhorster HC";"DE003";"HASPDEHHXXX";"-120,00";"EUR";"Umsatz gebucht"
+"DE00123";"06.04.27";"06.04.27";"UEBERWEISUNG";"Guthaben";"PayPal Europe S.a.r.l.";"DE004";"XXX";"-50,00";"EUR";"Umsatz gebucht"
+"DE00123";"07.04.27";"07.04.27";"GUTSCHR. UEBERWEISUNG";"Danke";"Unbekannt GmbH";"DE005";"XXX";"25,00";"EUR";"Umsatz gebucht"
+"DE00123";"01.02.27";"01.02.27";"FOLGELASTSCHRIFT";"Platzmiete Februar";"UHC";"DE003";"XXX";"-120,00";"EUR";"Umsatz gebucht"

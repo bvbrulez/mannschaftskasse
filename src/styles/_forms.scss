@@ -1,0 +1,13 @@
+// Formularfelder, Buchungsart, Betragsfeld
+.f{display:grid;gap:5px;font-size:.78rem;color:var(--muted);font-weight:600;min-width:0}
+input,select,textarea{font:400 16px var(--font-body);color:var(--fg);background:var(--surface-2);border:1px solid var(--rule);border-radius:10px;padding:10px 12px;width:100%;min-width:0}
+select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 17px) 55%,calc(100% - 12px) 55%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
+textarea{min-height:160px;resize:vertical}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.formgrid .full{grid-column:1/-1}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface-2);border:1px solid var(--rule);border-radius:12px;padding:4px;gap:4px}
+.seg button{font:600 .88rem var(--font-body);padding:9px 6px;border:0;border-radius:9px;background:none;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"][data-t="in"]{background:var(--good-bg);color:var(--good)}
+.seg button[aria-pressed="true"][data-t="out"]{background:var(--bad-bg);color:var(--bad)}
+.seg button[aria-pressed="true"][data-t="transfer"]{background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
+.amount-in{font:600 1.7rem var(--font-display);letter-spacing:-.02em;text-align:right;padding:8px 14px}

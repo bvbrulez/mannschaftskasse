@@ -1,0 +1,23 @@
+// Ab Tablet/Desktop
+@use "breakpoints" as *;
+
+/* ---- Ab Tablet/Desktop ---- */
+@media (min-width: $bp-desk){
+  .toptabs{display:flex}
+  .bottomnav,.fab{display:none}
+  .desk{display:inline-flex}
+  main #view{padding-block:28px 8px;gap:20px}
+  .foot{padding-block:24px 48px}
+  .cols.two{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr)}
+  .cols.hero-row{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:stretch}
+  .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .hide-sm{display:table-cell}
+  .matrix-wrap{display:block}
+  .dues-mobile{display:none}
+  .card{padding:22px}
+  dialog{margin:auto;width:min(540px,calc(100vw - 48px));border-radius:20px;max-height:calc(100dvh - 48px)}
+  dialog form{padding:22px}
+  dialog.wide{width:min(760px,calc(100vw - 48px))}
+  .grab{display:none}
+  .toast{bottom:28px}
+}

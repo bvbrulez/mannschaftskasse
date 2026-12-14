@@ -1,0 +1,17 @@
+// Druck-Rückmeldung, Fehler, Hinweise, Toast
+/* Sofortige Rückmeldung beim Drücken, nicht erst beim Loslassen */
+:is(.btn,.item,.chips button,.toptabs button,.bottomnav button,.fab,.seg button,.rcpt.add,.hint,.matrix button.pill,.x){-webkit-tap-highlight-color:transparent;touch-action:manipulation;transition:transform .14s cubic-bezier(.2,.8,.2,1),background-color .14s,opacity .14s}
+:is(.btn,.chips button,.toptabs button,.seg button,.matrix button.pill,.hint,.x):active{transform:scale(.96);transition-duration:60ms}
+button.item:active{transform:scale(.985);background:var(--surface-2);transition-duration:60ms}
+.bottomnav button svg{transition:transform .14s cubic-bezier(.2,.8,.2,1)}
+.bottomnav button:active svg{transform:scale(.88)}
+.fab:active{transform:scale(.92);transition-duration:60ms}
+.rcpt.add:active{transform:scale(.95)}
+.err{color:var(--bad);font-size:.86rem}
+.banner{padding:10px 12px;border-radius:10px;background:var(--warn-bg);color:var(--warn);font-size:.88rem;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.empty{padding:28px 16px;text-align:center;color:var(--muted);border:1.5px dashed var(--rule);border-radius:14px;display:grid;gap:10px;justify-items:center}
+.toast{display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--nav-h) + 88px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;font-size:.9rem;z-index:50;box-shadow:var(--shadow);white-space:nowrap}
+.toast span{overflow:hidden;text-overflow:ellipsis}
+.toast button{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:6px 2px;margin:-6px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;flex:none}
+.linkbtn{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.card.auth{max-width:460px;margin:8vh auto 0;width:100%}

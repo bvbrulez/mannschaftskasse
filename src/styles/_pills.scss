@@ -1,0 +1,7 @@
+// Status-Pillen (bezahlt, offen, Teilzahlung)
+/* Status-Pillen */
+.pill{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;font:600 .78rem var(--font-body);white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill.paid{background:var(--good-bg);color:var(--good)}
+.pill.part{background:var(--warn-bg);color:var(--warn)}
+.pill.open{background:var(--bad-bg);color:var(--bad)}
+.pill.future,.pill.none{background:var(--idle);color:var(--muted)}

@@ -1,0 +1,7 @@
+// Kleine Handys und Systemeinstellungen (Bewegung, Transparenz, Kontrast)
+@use "breakpoints" as *;
+
+@media (max-width: $bp-small){.filters{grid-template-columns:1fr 1fr}.filters label:first-child{grid-column:1/-1}.role{display:none}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:opacity .15s!important}:is(.btn,.item,.chips button,.toptabs button,.seg button,.fab,.hint,.matrix button.pill,.rcpt.add):active{transform:none!important;opacity:.65}.bottomnav button:active svg{transform:none}}
+@media (prefers-reduced-transparency: reduce){.appbar{background:var(--turf);-webkit-backdrop-filter:none;backdrop-filter:none}.bottomnav{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media (prefers-contrast: more){.appbar{background:var(--turf);-webkit-backdrop-filter:none;backdrop-filter:none}.bottomnav{background:var(--surface);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:none;border-top:1px solid var(--fg)}.card{box-shadow:0 0 0 1px var(--fg)}}

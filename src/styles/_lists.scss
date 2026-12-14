@@ -1,0 +1,18 @@
+// Listen und Listeneinträge
+/* Listen */
+.list{display:grid}
+.item{display:flex;align-items:center;gap:12px;padding:11px 4px;border-bottom:1px solid var(--rule);min-width:0;width:100%;background:none;border-left:0;border-right:0;border-top:0;color:inherit;font:inherit;text-align:left}
+.list>.item:last-child{border-bottom:0}
+button.item{cursor:pointer;border-radius:10px}
+button.item:hover{background:var(--surface-2)}
+.ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--idle);color:var(--muted);font:700 .95rem var(--font-body)}
+.ic svg{width:20px;height:20px}
+.ic.in{background:var(--good-bg);color:var(--good)} .ic.out{background:var(--bad-bg);color:var(--bad)}
+.ic.av.jersey{background:var(--turf);color:var(--turf-ink);border-color:transparent;font:600 1rem var(--font-display);letter-spacing:-.02em}
+.ic.av{border-radius:50%;background:var(--surface-2);color:var(--fg);border:1px solid var(--rule);font-size:.85rem}
+.item .txt{display:grid;min-width:0;flex:1}
+.item .t1{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .t2{color:var(--muted);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .amt{font-weight:700;white-space:nowrap;text-align:right}
+.group-h{display:flex;justify-content:space-between;gap:8px;padding:14px 4px 4px;font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.group-h:first-child{padding-top:0}

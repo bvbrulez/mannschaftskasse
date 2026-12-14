@@ -1,0 +1,720 @@
+# Kasse Wesselbleker Prinzen
+
+Die Mannschaftskasse der **Wesselbleker Prinzen im UHC** (Uhlenhorster Hockeyclub e.V., Hamburg).
+Mit ihr erfasst der Kassenwart Einnahmen und Ausgaben, verbucht die Quartalsbeiträge der Mitglieder und erstellt den jährlichen Kassenbericht. Alle anderen Prinzen können die Kasse ansehen, aber nichts ändern.
+
+Die App gibt es in zwei Varianten aus demselben Code. Beide haben **getrennte Daten**.
+
+| | claude.ai | GitHub Pages |
+|---|---|---|
+| Adresse | https://claude.ai/artifact/Nf6DdgYqg8xNbBpyWYy13N | https://bvbrulez.github.io/mannschaftskasse/ |
+| Speicher | claude.ai | Supabase (Datenbank, Anmeldung, Belege) |
+| Anmeldung | Claude-Konto | Link per E-Mail, ohne Passwort |
+| Prinzen freischalten | über „Teilen“ mit „Kann ansehen“ | in der App unter Einstellungen → Zugriff |
+| Bauen | `npm run build` | `npm run build:pages` |
+
+Einrichtung der Pages-Variante: siehe [Abschnitt 19](#19-github-pages-mit-supabase).
+
+---
+
+## Inhalt
+
+1. [Überblick](#1-überblick)
+2. [Rollen und Zugriff](#2-rollen-und-zugriff)
+3. [Erste Einrichtung](#3-erste-einrichtung)
+4. [Bedienung: Aufbau der Oberfläche](#4-bedienung-aufbau-der-oberfläche)
+5. [Übersicht](#5-übersicht)
+6. [Beiträge](#6-beiträge)
+7. [Buchungen](#7-buchungen)
+8. [Belege](#8-belege)
+9. [Mitglieder](#9-mitglieder)
+10. [Zahlungserinnerung](#10-zahlungserinnerung)
+11. [Kassenbericht](#11-kassenbericht)
+12. [Einstellungen](#12-einstellungen)
+13. [Rechenregeln](#13-rechenregeln)
+14. [Datenmodell](#14-datenmodell)
+15. [Technik](#15-technik)
+16. [Datenschutz](#16-datenschutz)
+17. [Fehlermeldungen und Lösungen](#17-fehlermeldungen-und-lösungen)
+18. [Dateien](#18-dateien)
+19. [GitHub Pages mit Supabase](#19-github-pages-mit-supabase)
+
+---
+
+## 1. Überblick
+
+| Was | Wie |
+|---|---|
+| Konten | **Bankkonto** und **PayPal**, jeweils mit eigenem Anfangsstand |
+| Start | **Q1 2027** (1. Januar 2027). Davor gibt es keine Buchungen; frühere Beträge stecken im Anfangsstand. |
+| Beitrag | Ein fester Betrag pro Mitglied und Quartal, für alle gleich. Änderungen gelten nur für künftige Quartale. |
+| Buchungsarten | Einnahme, Ausgabe, Umbuchung zwischen den beiden Konten |
+| Belege | Foto oder PDF zu jeder Einnahme und Ausgabe, bis zu 5 Stück |
+| Auswertungen | Kassenstand, Quartalsverlauf, Ausgaben nach Kategorie, offene Beiträge, Kassenbericht pro Jahr |
+| Import | Kontoauszüge von Bank und PayPal als CSV, mit Vorschlägen für jede Buchung |
+| Export | Buchungen als CSV, Kassenbericht als druckfertige HTML-Datei oder als Text |
+| Sicherheit | Löschen lässt sich rückgängig machen; Geburtsdatum und Telefon sieht nur der Kassenwart |
+| Geräte | Handy, Tablet und Computer, heller und dunkler Modus |
+
+Die App ist eine einzelne Webseite auf claude.ai. Es muss nichts installiert werden. Änderungen des Kassenwarts erscheinen bei allen, die die Seite geöffnet haben, sofort und ohne Neuladen.
+
+---
+
+## 2. Rollen und Zugriff
+
+Es gibt genau zwei Rollen.
+
+| | **Kassenwart** | **Prinz** |
+|---|---|---|
+| Wer | Der Besitzer der Seite auf claude.ai | Jeder, der mit „Kann ansehen“ eingeladen wurde |
+| Anzeige oben rechts | „Kassenwart“ | „Prinz · nur lesen“ |
+| Kassenstand, Beiträge, Buchungen, Bericht, Mitglieder ansehen | ja | ja |
+| Belege ansehen | ja | ja |
+| Buchungen anlegen, ändern, löschen | ja | nein |
+| Mitglieder anlegen, ändern, löschen | ja | nein |
+| Belege hochladen und entfernen | ja | nein |
+| Zahlungserinnerungen erstellen | ja | nein |
+| CSV-Export, Bericht als Datei speichern | ja | nein |
+| Bericht als Text kopieren | ja | ja |
+| Kontoauszug importieren | ja | nein |
+| Geburtsdatum mit Jahr, Telefonnummer | ja | nein (nur Tag und Monat des Geburtstags) |
+| Einstellungen | ja | nicht sichtbar |
+
+### So bekommen die Prinzen Zugriff (claude.ai)
+
+1. Seite öffnen und oben auf **Teilen** tippen.
+2. Die Prinzen mit ihrer E-Mail-Adresse einladen und die Rolle **„Kann ansehen“** wählen.
+3. Die Prinzen melden sich mit ihrem eigenen Claude-Konto an und öffnen den Link.
+
+**GitHub Pages:** Als Kassenwart unter **Einstellungen → Zugriff** die E-Mail-Adresse eintragen und „Prinz“ wählen, dann den Prinzen die Adresse der Seite schicken. Sie melden sich mit einem Link per E-Mail an. Wer nicht eingetragen ist, sieht nach der Anmeldung nur „Noch nicht freigeschaltet“. Unten auf jeder Seite steht „Angemeldet als … · Abmelden“.
+
+Der Schutz liegt nicht nur in der Oberfläche, sondern in den Speicherregeln: Lesen darf jeder Eingeladene, schreiben nur der Besitzer (`read: "view"`, `write: "owner"`). Wer nicht eingeladen oder nicht angemeldet ist, sieht keine Kassendaten, sondern nur den Hinweis, sich anzumelden.
+
+---
+
+## 3. Erste Einrichtung
+
+Beim allerersten Öffnen zeigt die App dem Kassenwart einen Assistenten in zwei Schritten. Die Prinzen sehen in dieser Zeit nur „Der Kassenwart richtet die Kasse gerade ein.“
+
+**Schritt 1: Grunddaten**
+
+| Feld | Bedeutung |
+|---|---|
+| Mannschaftsname | Erscheint im Kopf, in Erinnerungen und im Bericht (Standard: Wesselbleker Prinzen) |
+| Beitrag pro Quartal (€) | Pflicht, größer als 0, z. B. `30,00` |
+| Startquartal | Q1 bis Q4 2027, voreingestellt Q1 2027 |
+| Anfangsstand Bankkonto (€) | Stand am ersten Tag des Startquartals, vor allen Buchungen. 0 und negative Werte sind erlaubt. |
+| Anfangsstand PayPal (€) | Ebenso |
+| IBAN, Kontoinhaber, PayPal, Unterschrift | Freiwillig, nur für Zahlungserinnerungen (siehe [Abschnitt 12](#12-einstellungen)) |
+
+**Schritt 2: Mitglieder**
+
+Nach „Weiter zu den Mitgliedern“ springt die App in die Mitgliederliste. Dort lassen sich alle Namen auf einmal einfügen (siehe [Abschnitt 9](#9-mitglieder)).
+
+> **Wichtig:** Ein Betrag, der schon im Anfangsstand steckt, darf nicht noch einmal als Buchung erfasst werden. Sonst wird er doppelt gezählt.
+
+---
+
+## 4. Bedienung: Aufbau der Oberfläche
+
+### Kopfbereich
+- Krone als Wappen, darüber „Mannschaftskasse · im UHC“, darunter der Mannschaftsname
+- Rechts die eigene Rolle (Kassenwart oder Prinz)
+- Kopf- und Fußleiste sind halbtransparent; der Inhalt scrollt sichtbar darunter durch
+
+### Navigation
+| Gerät | Navigation |
+|---|---|
+| Computer und Tablet | Reiter oben: Übersicht · Beiträge · Buchungen · Bericht · Mitglieder · Einstellungen |
+| Handy | Leiste unten mit Symbolen. Beim Kassenwart heißt der letzte Punkt **„Mehr“**; dort liegen Einstellungen und „Mitglieder verwalten“. Prinzen sehen stattdessen direkt „Mitglieder“. |
+
+Die App merkt sich auf jedem Gerät, welche Ansicht zuletzt offen war.
+
+### Plus-Knopf
+Auf dem Handy sitzt rechts unten ein runder **+**-Knopf (nur beim Kassenwart). Er öffnet sofort eine neue Ausgabe; Einnahme oder Umbuchung wählt man oben im Formular.
+
+### Formulare als Blatt
+Alle Formulare und Details öffnen sich als Blatt, das von unten hereinfährt (auf dem Computer als Fenster in der Mitte).
+- **Schließen:** „Abbrechen“/„Schließen“, Tippen auf den abgedunkelten Hintergrund, Escape-Taste oder (auf dem Handy) das Blatt am Griff bzw. an der Überschrift nach unten wischen
+- Die App rechnet den Schwung des Wischens hoch: Würde das Blatt damit über die halbe Höhe hinaus rutschen, schließt es. Ein schneller Wisch genügt also auch bei kurzem Weg, ein langsamer Zug muss weiter gehen.
+- Nach oben gibt das Blatt federnd nach
+- Man kann das Blatt mitten in der Bewegung wieder greifen
+
+### Rückmeldungen
+- Kurze Meldungen am unteren Rand, z. B. „Buchung gespeichert“; auf Android-Handys zusätzlich ein kurzes Vibrieren
+- Fehler erscheinen rot direkt im Formular, mit einem Hinweis, was zu tun ist
+- **Rückgängig:** Nach dem Löschen einer Buchung oder eines Mitglieds steht 6 Sekunden lang „Rückgängig“ in der Meldung. Ein Tippen stellt alles wieder her, auch Belege und persönliche Daten.
+
+### Barrierefreiheit
+- Bei „Bewegung reduzieren“ im Betriebssystem werden Animationen durch kurzes Ein- und Ausblenden ersetzt
+- Bei „Transparenz reduzieren“ werden die Leisten undurchsichtig
+- Bei „Kontrast erhöhen“ bekommen Flächen deutliche Ränder
+- Alle Knöpfe sind per Tastatur bedienbar und für Bildschirmleser beschriftet
+
+---
+
+## 5. Übersicht
+
+Die Startseite zeigt die Lage der Kasse auf einen Blick.
+
+**Kassenstand**
+Summe aus Bankkonto und PayPal in großer Schrift. Darunter ein Balken mit der Aufteilung und die beiden Einzelstände.
+
+**Aktuelles Quartal**
+- Einnahmen, Ausgaben und Saldo des laufenden Quartals (vor dem Start: des ersten Quartals)
+- **Offene Beiträge:** Summe aller bereits fälligen, aber nicht bezahlten Beiträge
+- Anzahl der Mitglieder und Beitragshöhe
+- Beim Kassenwart: Knöpfe „Ausgabe“ und „Einnahme“ sowie der Hinweis **„n Ausgaben ohne Beleg“**. Ein Tippen darauf öffnet die Buchungen, gefiltert auf Ausgaben ohne Beleg.
+
+**Wer muss noch zahlen?**
+Alle Mitglieder mit offenen Beiträgen, sortiert nach Höhe, jeweils mit den offenen Quartalen. Der Kassenwart öffnet per Tippen die [Zahlungserinnerung](#10-zahlungserinnerung).
+
+**Ausgaben nach Kategorie**
+Balken pro Kategorie, größte zuerst.
+
+**Verlauf nach Quartal**
+Tabelle mit Einnahmen, Ausgaben, Saldo und laufendem Kassenstand für jedes Quartal ab dem Start. Auf dem Handy werden nur Saldo und Stand gezeigt.
+
+---
+
+## 6. Beiträge
+
+Die Beitragsübersicht für alle Mitglieder.
+
+- **Quartalsauswahl:** Chips von Q1 2027 bis mindestens Q4 2027, danach wächst die Liste mit der Zeit mit.
+- **Fortschritt:** „12 von 19 bezahlt“ und „360,00 € von 570,00 €“ mit Balken.
+- **Handy:** Liste der Mitglieder mit Status für das gewählte Quartal.
+- **Computer:** Tabelle mit allen Mitgliedern (Zeilen) und allen Quartalen (Spalten).
+
+### Status pro Mitglied und Quartal
+
+| Anzeige | Bedeutung |
+|---|---|
+| **✓ bezahlt** | Beitrag vollständig eingegangen |
+| **20,00 € von 30,00 €** | Teilzahlung |
+| **offen** | Quartal hat begonnen, nichts bezahlt |
+| **ab 01.04.** | Quartal hat noch nicht begonnen |
+| **–** | Mitglied ist in diesem Quartal nicht beitragspflichtig (vor Eintritt oder nach Austritt) |
+
+### Zahlung verbuchen (Kassenwart)
+Ein Tippen auf ein Mitglied oder ein Feld der Tabelle öffnet eine neue Einnahme, bereits ausgefüllt mit Kategorie **Mitgliedsbeitrag**, dem Mitglied, dem Quartal und dem noch offenen Betrag. Nur noch Konto und Datum prüfen und speichern.
+
+Ist der Beitrag schon bezahlt, zeigt ein Tippen stattdessen die zugehörigen Zahlungen; von dort lässt sich jede Buchung öffnen.
+
+---
+
+## 7. Buchungen
+
+Die vollständige Liste aller Buchungen, neueste zuerst, gruppiert nach Monat mit dem Monatssaldo.
+
+### Filter
+| Filter | Auswahl |
+|---|---|
+| Quartal | Alle Quartale oder ein bestimmtes |
+| Kategorie | Alle Einnahme- und Ausgabekategorien sowie „Umbuchung“ |
+| Konto | Beide, Bankkonto, PayPal (eine Umbuchung erscheint bei beiden Konten) |
+| Beleg | Alle, Mit Beleg, Ohne Beleg (nur Ausgaben) |
+
+Über der Liste stehen die Summen der Einnahmen und Ausgaben für die aktuelle Auswahl.
+
+### Darstellung einer Buchung
+- Symbol: Pfeil nach unten (Einnahme, grün), Pfeil nach oben (Ausgabe), Doppelpfeil (Umbuchung)
+- Beschreibung, bei Beleg mit Büroklammer
+- Datum · Kategorie · Quartal (bei Beiträgen) · „an“ Empfänger (bei Ausgaben) · „auf“/„von“ Konto
+- Betrag mit **+** oder **−**
+
+Der Kassenwart öffnet eine Buchung zum Bearbeiten. Prinzen öffnen Buchungen mit Beleg, um den Beleg zu sehen.
+
+### Neue Buchung / Buchung bearbeiten
+
+Oben wählt man die Art: **Einnahme · Ausgabe · Umbuchung**. Darunter steht der Betrag in großer Schrift.
+
+| Feld | Einnahme | Ausgabe | Umbuchung |
+|---|---|---|---|
+| Betrag | Pflicht | Pflicht | Pflicht |
+| Beschreibung | Pflicht (bei Mitgliedsbeitrag freiwillig) | Pflicht | Pflicht |
+| An wen (Empfänger) | – | **Pflicht** | – |
+| Konto | „Auf Konto“ | „Von Konto“ | „Konto“ (von) |
+| Auf Konto | – | – | Pflicht, muss ein anderes Konto sein |
+| Kategorie | Pflicht | Pflicht | – (automatisch „Umbuchung“) |
+| Datum | Pflicht, nicht vor dem Start | Pflicht | Pflicht |
+| Mitglied, Für Quartal | nur bei Mitgliedsbeitrag | – | – |
+| Belege | freiwillig | freiwillig | – |
+
+**Kategorien für Einnahmen:** Mitgliedsbeitrag · Herbst Cup · Spende · Sonstige Einnahme
+
+**Kategorien für Ausgaben:** Platzmiete · Heimspiele · Schiedsrichter · Trainer · Sixpack Liga · Herbst Cup · Turniere & Reisen · Sonstige Ausgabe
+
+**Hilfen beim Erfassen**
+- Beträge mit Komma oder Punkt, z. B. `45,50` oder `45.50`
+- Der Empfänger schlägt bereits verwendete Empfänger vor
+- Bleibt bei einem Mitgliedsbeitrag die Beschreibung leer, entsteht automatisch „Beitrag Anton Muster · Q1 2027“
+- Ein Datum vor dem Start lehnt die App ab: „Frühere Beträge gehören in den Anfangsstand.“
+
+**Löschen:** „Löschen“ entfernt die Buchung sofort, ohne Rückfrage. 6 Sekunden lang lässt sie sich mit **„Rückgängig“** wiederherstellen. Erst danach werden ihre Belege endgültig gelöscht.
+
+### Kontoauszug importieren (Kassenwart)
+
+Statt jede Zahlung abzutippen, liest die App die Umsätze aus dem Online-Banking oder von PayPal ein.
+
+1. Umsätze als **CSV** exportieren:
+   - **Bank:** im Online-Banking bei den Umsätzen „Export“ → CSV (z. B. Haspa/Sparkasse „CSV-CAMT“ oder „CSV-MT940“; Volksbank, DKB, ING, comdirect, N26 funktionieren ebenso)
+   - **PayPal:** Aktivitäten → Kontoauszüge → Aktivitätsdownload → CSV
+2. **Buchungen → Import** → „CSV-Datei wählen“
+3. Die App erkennt Konto, Spalten und Zeichensatz selbst. Unter „Erkannte Spalten prüfen“ lassen sich Datum, Betrag, Name und Verwendungszweck von Hand zuordnen.
+4. Jeder Umsatz bekommt einen Vorschlag unter **„Buchen als“**; jeder Vorschlag lässt sich ändern:
+
+| Umsatz | Vorschlag |
+|---|---|
+| Eingang, Name oder Verwendungszweck passt eindeutig zu einem Mitglied | **Beitrag von** diesem Mitglied |
+| Ausgang mit Stichwort (Platz, Schiri, Trainer, Sixpack, Herbst Cup, Turnier …) | **Ausgabe** in dieser Kategorie, Empfänger = Name |
+| PayPal auf dem Bankauszug, Bankgutschrift im PayPal-Auszug | **Umbuchung** zwischen den Konten |
+| schon in der Kasse | „schon gebucht“, nicht buchen |
+| vor dem Kassenstart | „vor Kassenstart“, gesperrt |
+| alles andere | nicht buchen |
+
+5. **„n Buchungen anlegen“** bucht nur, was ausgewählt ist.
+
+**Beiträge auf Quartale verteilen:** Steht im Verwendungszweck ein Quartal („Q2 2027“, „Q2/27“, „2. Quartal 2027“), beginnt die Verteilung dort, sonst beim ältesten offenen Quartal des Mitglieds. Der Betrag füllt Quartal für Quartal auf, mit dem jeweils gültigen Beitrag; 90 € bei 30 € Beitrag werden also drei Buchungen. Die Vorschau zeigt die Aufteilung, z. B. „→ Q1 2027 30,00 €, Q2 2027 30,00 €“.
+
+**Doppelte erkennen:** Jede importierte Buchung merkt sich ihren Umsatz. Ein zweiter Import derselben Datei bucht nichts doppelt. Auch von Hand erfasste Buchungen mit gleichem Konto, Datum und Betrag gelten als „schon gebucht“, Umbuchungen mit gleichem Betrag innerhalb von 5 Tagen ebenfalls. So wird eine Umbuchung nicht doppelt gezählt, wenn sie im Bank- und im PayPal-Auszug auftaucht.
+
+**Übersprungen** werden leere, ausstehende, stornierte und abgelehnte Umsätze. Höchstens 500 Umsätze und 5 MB pro Datei.
+
+### CSV-Export (Kassenwart)
+„CSV“ speichert die **aktuell gefilterte** Liste als Datei `kasse-wesselbleker-prinzen-JJJJ-MM-TT.csv`.
+- Trennzeichen Semikolon, Dezimalkomma, UTF-8 mit BOM: öffnet sich direkt korrekt in Excel und Numbers
+- Spalten: Datum · Art · Kategorie · Konto · Nach Konto · Mitglied · Quartal · Empfänger · Betrag · Beschreibung
+- Ausgaben haben ein negatives Vorzeichen
+- Älteste Buchung zuerst
+
+---
+
+## 8. Belege
+
+Zu jeder Einnahme und Ausgabe lassen sich bis zu **5 Belege** hinterlegen.
+
+- **Erlaubt:** Fotos (JPG, PNG, WebP, GIF, HEIC vom iPhone) und PDF
+- **Fotos werden verkleinert** auf höchstens 2000 Pixel Kantenlänge und als JPEG gespeichert. Das spart Platz, und der Beleg bleibt gut lesbar.
+- **PDFs** werden unverändert gespeichert, höchstens 32 MB pro Datei.
+- Das Hochladen beginnt sofort nach der Auswahl. Wird das Formular ohne Speichern geschlossen, werden die neu hochgeladenen Belege wieder gelöscht.
+- Ein Beleg lässt sich mit **×** entfernen; endgültig gelöscht wird er erst beim Speichern.
+- Wird eine Buchung zur Umbuchung geändert oder gelöscht, werden ihre Belege mit gelöscht.
+- Ein Tippen auf ein Vorschaubild öffnet den Beleg in voller Größe in einem neuen Tab.
+
+Prinzen sehen Belege in einem eigenen Blatt, wenn sie eine Buchung mit Büroklammer antippen. Hochladen kann nur der Kassenwart.
+
+---
+
+## 9. Mitglieder
+
+### Liste
+Sortiert nach **Nachname, dann Vorname**, angezeigt als „Nachname, Vorname“.
+
+Pro Mitglied:
+- Kreis mit der **Trikotnummer** (goldener Rand) oder, ohne Nummer, mit den **Initialen** (Vorname + Nachname, z. B. „AB“)
+- Geburtstag: beim Kassenwart „geb. 14.03.1975“, bei den Prinzen nur „Geburtstag 14.03.“; dazu Eintritts- bzw. Austrittsstatus
+- Telefonnummer in einer eigenen Zeile (nur beim Kassenwart)
+- Rechts die Summe aller Einnahmen dieses Mitglieds
+
+### Nächste Geburtstage
+Eine eigene Karte zeigt alle Geburtstage der nächsten 60 Tage mit „heute“, „morgen“ oder „in n Tagen“; der Kassenwart sieht zusätzlich das neue Alter. Ausgetretene Mitglieder erscheinen dort nicht. Wer am 29. Februar Geburtstag hat, erscheint in anderen Jahren am 28. Februar.
+
+### Mitglied anlegen oder bearbeiten (Kassenwart)
+
+| Feld | Regeln |
+|---|---|
+| Vorname | Pflicht, höchstens 40 Zeichen |
+| Nachname | Pflicht, höchstens 40 Zeichen |
+| Trikotnummer | Freiwillig, 1 bis 3 Ziffern. Ist die Nummer schon vergeben, warnt die App; ein zweites Tippen auf „Speichern“ übernimmt sie trotzdem. |
+| Geburtsdatum | Freiwillig, zwischen 1930 und heute. Nur der Kassenwart sieht das Jahr. |
+| Telefonnummer | Freiwillig, Ziffern, Leerzeichen, `+ / - ( )`. Nur der Kassenwart sieht sie. |
+| Zahlt ab | Erstes beitragspflichtiges Quartal |
+| Zahlt bis | „weiterhin aktiv“ oder das letzte beitragspflichtige Quartal |
+
+**Austritt:** Statt ein Mitglied zu löschen, „Zahlt bis“ auf das letzte Quartal setzen. So bleiben alle bisherigen Beiträge zugeordnet, und danach entstehen keine offenen Beiträge mehr. Hat ein Mitglied Buchungen, warnt die App vor dem Löschen. Ohne Buchungen wird sofort gelöscht; „Rückgängig“ stellt das Mitglied samt persönlicher Daten wieder her.
+
+### Mehrere auf einmal anlegen
+Eine Zeile pro Mitglied, im Format **`Nachname, Vorname`**, z. B.
+
+```
+Muster, Anton
+Beispiel, Jan-Ole
+```
+
+Ohne Komma wird das letzte Wort als Nachname gelesen: `Lisa Marie Testfrau` → Vorname „Lisa Marie“, Nachname „Testfrau“. Alle so angelegten Mitglieder zahlen ab dem Startquartal; Abweichungen stellt man danach pro Person ein.
+
+### Ansicht für Prinzen
+Prinzen sehen beim Antippen eines Mitglieds „Vorname Nachname“ mit Trikotnummer, Geburtstag (Tag und Monat) und Beitragszeitraum. Geburtsjahr und Telefonnummer sehen sie nicht.
+
+---
+
+## 10. Zahlungserinnerung
+
+Erreichbar über **Übersicht → Wer muss noch zahlen? → Mitglied antippen** (nur Kassenwart).
+
+Das Blatt zeigt:
+1. Jedes offene Quartal mit Betrag und „nicht bezahlt“ oder „teilweise bezahlt“, jeweils mit Knopf **„Verbuchen“** für den Fall, dass das Geld inzwischen da ist
+2. Einen fertigen Nachrichtentext, der vor dem Kopieren noch geändert werden kann
+3. **„Text kopieren“**, um ihn in WhatsApp, Signal oder eine E-Mail einzufügen
+
+Beispieltext:
+
+```
+Hallo Anton,
+
+kurze Erinnerung aus der Mannschaftskasse der Wesselbleker Prinzen:
+Dein Beitrag für Q1 2027 über 30,00 € ist noch offen.
+
+Bitte zahle 30,00 € per Überweisung an Max Mustermann, IBAN DE12 3456 7890 1234 5678 90,
+Verwendungszweck „Beitrag Anton Muster Q1 2027“ oder per PayPal an paypal.me/beispiel.
+
+Danke dir!
+Dein Kassenwart
+```
+
+- Anrede mit dem **Vornamen**
+- Bei mehreren offenen Quartalen eine Aufzählung mit Gesamtsumme
+- Zahlungswege nur, wenn sie in den Einstellungen hinterlegt sind; sonst erscheint ein Hinweis mit Knopf „Zu den Einstellungen“
+- Unterschrift aus den Einstellungen, sonst „Dein Kassenwart“
+
+Die App verschickt nichts selbst. Der Text wird nur kopiert.
+
+---
+
+## 11. Kassenbericht
+
+Der Jahresbericht für die Kassenprüfung oder die Mannschaftsversammlung.
+
+- **Jahresauswahl** ab dem Startjahr bis zum aktuellen Jahr
+- Für ein laufendes Jahr heißt der Bericht **„Zwischenstand vom …“**, für ein abgeschlossenes Jahr **„Geschäftsjahr“**
+
+### Inhalt
+| Abschnitt | Inhalt |
+|---|---|
+| Bestände | Anfangsbestand (am Starttag bzw. 1. Januar) und Endbestand (31.12. bzw. aktuell), jeweils mit Bankkonto und PayPal |
+| Einnahmen | Summen pro Kategorie und Gesamtsumme |
+| Ausgaben | Summen pro Kategorie, Gesamtsumme, „n von m belegt“ und die 8 größten Empfänger |
+| Ergebnis | Einnahmen minus Ausgaben |
+| Mitgliedsbeiträge | Eingegangen gegenüber fällig (nur Quartale, die schon begonnen haben), Liste aller offenen Beiträge |
+
+Umbuchungen zählen weder als Einnahme noch als Ausgabe; sie verschieben nur Geld zwischen den Konten.
+
+### Weitergeben
+- **„Als Text kopieren“** (alle): Der Bericht als schlichter Text, z. B. für eine Nachricht
+- **„Zum Drucken speichern“** (Kassenwart): Speichert `kassenbericht-JJJJ-wesselbleker-prinzen.html`. Die Datei im Browser öffnen und drucken oder als PDF sichern. Sie enthält unten Unterschriftenzeilen für **Kassenwart** und **Kassenprüfer**.
+
+---
+
+## 12. Einstellungen
+
+Nur für den Kassenwart. Auf dem Handy unter **„Mehr“**.
+
+- **Mitglieder verwalten:** Sprung in die Mitgliederliste
+- **Grunddaten:** Mannschaftsname, Beitrag pro Quartal, Startquartal, beide Anfangsstände
+- **Beitrag ändern:** Das Feld zeigt den Beitrag des aktuellen Quartals. Sobald ein anderer Betrag eingetragen wird, erscheint **„Neuer Beitrag gilt ab“** mit den kommenden Quartalen. Wählbar ist frühestens das nächste Quartal, das noch nicht begonnen hat (vor dem Start der Kasse: das Startquartal).
+- **Beitragsverlauf:** Gibt es mehr als einen Beitrag, listet die App alle Stufen mit „gilt jetzt“, „geplant“ oder „frühere Quartale“. Eine geplante Änderung lässt sich mit **„Entfernen“** zurücknehmen.
+- **Zahlungsdaten für Erinnerungen:**
+  - IBAN (wird auf Plausibilität geprüft und in Vierergruppen angezeigt)
+  - Kontoinhaber
+  - PayPal (E-Mail oder paypal.me-Link)
+  - Unterschrift
+- **Lesezugriff für Prinzen:** Kurzanleitung zum Teilen
+
+> Eine Beitragsänderung wirkt **nie rückwirkend.** Begonnene und vergangene Quartale behalten ihren Beitrag; Status, offene Beträge und Kassenbericht bleiben für sie unverändert. Wird für dasselbe oder ein früheres künftiges Quartal erneut geändert, ersetzt die neue Änderung alle später geplanten.
+>
+> Beispiel: Beitrag 30 €, im Mai 2027 auf 35 € ab Q3 2027 geändert. Q1 und Q2 2027 bleiben bei 30 €, ab Q3 2027 sind 35 € fällig. Wer für Q3 schon 30 € gezahlt hat, steht dort mit „30,00 € von 35,00 €“.
+
+---
+
+## 13. Rechenregeln
+
+**Quartale**
+Q1 = Januar bis März, Q2 = April bis Juni, Q3 = Juli bis September, Q4 = Oktober bis Dezember. Angezeigt werden alle Quartale vom Startquartal bis mindestens drei Quartale danach, später bis zum aktuellen Quartal.
+
+**Kassenstand je Konto**
+```
+Anfangsstand
++ Einnahmen auf dieses Konto
+− Ausgaben von diesem Konto
+− Umbuchungen von diesem Konto
++ Umbuchungen auf dieses Konto
+```
+
+**Fälligkeit**
+Ein Beitrag ist ab dem ersten Tag seines Quartals fällig.
+
+**Beitragspflicht**
+Ein Mitglied zahlt für ein Quartal, wenn das Quartal zwischen „Zahlt ab“ und „Zahlt bis“ liegt (beide eingeschlossen).
+
+**Beitrag eines Quartals**
+Der Beitrag aus dem Beitragsverlauf, dessen „ab“-Quartal zuletzt vor oder in diesem Quartal liegt. Übersicht, Beiträge, Erinnerungen und Kassenbericht rechnen immer mit dem Beitrag des jeweiligen Quartals.
+
+**Bezahlt**
+Summe aller Einnahmen der Kategorie Mitgliedsbeitrag für dieses Mitglied und dieses Quartal. Mehrere Teilzahlungen werden addiert. Entscheidend ist das Feld „Für Quartal“, nicht das Buchungsdatum. Eine Zahlung im März für Q2 zählt also für Q2.
+
+**Offen**
+Beitrag des Quartals minus bezahlt, für jedes fällige und beitragspflichtige Quartal, sofern größer als 0.
+
+**Quartalsauswertungen** (Übersicht, Verlauf, Filter)
+Richten sich nach dem Buchungsdatum.
+
+**Beträge**
+Werden intern in Cent als ganze Zahlen gespeichert. Dadurch gibt es keine Rundungsfehler.
+
+---
+
+## 14. Datenmodell
+
+Die Daten liegen im Speicher der Seite auf claude.ai, in vier Sammlungen. Lesen dürfen alle Eingeladenen, schreiben nur der Kassenwart; `private` darf nur der Kassenwart lesen.
+
+### `settings/main`
+| Feld | Typ | Beispiel |
+|---|---|---|
+| teamName | Text | „Wesselbleker Prinzen“ |
+| fee | Cent | 3000 (Beitrag der ersten Stufe; Kassen ohne Verlauf nutzen nur dieses Feld) |
+| feeHistory | Liste von `{from, fee}` | `[{from:"2027-Q1", fee:3000}, {from:"2027-Q3", fee:3500}]` |
+| startQuarter | Quartal | „2027-Q1“ |
+| openingBank, openingPaypal | Cent | 125000 |
+| payHolder, payIban, payPaypal, signName | Text | |
+| updated | Zeitstempel | |
+
+### `members/<id>`
+| Feld | Typ | Bemerkung |
+|---|---|---|
+| firstName, lastName | Text | maßgeblich |
+| name | Text | „Nachname, Vorname“, für Anzeige und Sortierung |
+| joinQuarter | Quartal | „2027-Q1“ |
+| leaveQuarter | Quartal oder leer | |
+| jersey | Zahl oder leer | |
+| birthday | „MM-TT“ oder leer | „03-14“, nur für die Geburtstagsliste |
+| created | Zeitstempel | |
+
+### `private/<mitgliedId>` (nur Kassenwart)
+| Feld | Typ | Beispiel |
+|---|---|---|
+| birthDate | Datum oder leer | „1975-03-14“ |
+| phone | Text oder leer | „0171 2345678“ |
+
+### `tx/<id>` (Buchungen)
+| Feld | Typ | Bemerkung |
+|---|---|---|
+| type | `in` / `out` / `transfer` | |
+| amount | Cent | immer positiv |
+| date | Datum | „2027-02-15“ |
+| account | `bank` / `paypal` | bei Umbuchung: Quellkonto |
+| toAccount | `bank` / `paypal` | nur Umbuchung |
+| category | Text | bei Umbuchung „Umbuchung“ |
+| note | Text | Beschreibung, max. 140 Zeichen |
+| payee | Text | Empfänger, nur Ausgaben |
+| memberId, quarter | Text | nur Mitgliedsbeitrag |
+| receipts | Liste von `{id, type, name}` | Belege |
+| importRef | Text | nur importierte Buchungen: Schlüssel des Umsatzes, verhindert doppelten Import |
+| created | Zeitstempel | Reihenfolge bei gleichem Datum |
+
+Belege selbst liegen im Dateispeicher der Seite und werden über ihre `id` angesprochen.
+
+---
+
+## 15. Technik
+
+- **Zwei Speicher-Anbindungen** mit derselben Schnittstelle: `src/js/backend/claude.js` (claude.ai) und `src/js/backend/supabase.js` (Supabase). Das Build-Skript setzt je nach Variante die passende ein; der übrige Code ist für beide gleich.
+- **Speicherregeln (claude.ai):** `{ path: "", read: "view", write: "owner" }` und `{ path: "private", read: "owner", write: "owner" }`. Für Prinzen existiert `private` schlicht nicht.
+- **Quellcode aufgeteilt** in SCSS-Teildateien und JavaScript-Module (`src/`), ohne Frameworks
+- **Ein Build-Schritt** (Sass + esbuild) fügt alles zu einer einzigen HTML-Datei zusammen (`dist/mannschaftskasse.html`), die als Artifact veröffentlicht wird
+- **Gehostet als Artifact auf claude.ai.** Die Seite nutzt vier Fähigkeiten der Plattform:
+
+| Fähigkeit | Zweck |
+|---|---|
+| `db` | Gemeinsamer Speicher für Einstellungen, Mitglieder und Buchungen, mit Live-Aktualisierung |
+| `user` | Erkennt, ob der Betrachter der Besitzer (Kassenwart) ist |
+| `assets` | Speicher für Belege (Fotos und PDFs) |
+| `downloads` | Speichern von CSV und Kassenbericht |
+
+- **Schriften:** Outfit (Überschriften, Beträge) und Inter (Text) von Google Fonts; Beträge mit gleich breiten Ziffern
+- **Farben:** Weinrot `#8c0b3b` als Hauptfarbe, Gold `#e8b64a` als Akzent; alle Farben als Variablen, mit eigener dunkler Variante
+- **Bewegung:** Federphysik nach Apples Gestaltungsrichtlinien. Das Blatt folgt dem Finger, übernimmt beim Loslassen dessen Geschwindigkeit und lässt sich jederzeit unterbrechen.
+- **Ladeverhalten:** Ist der Speicher nach 10 Sekunden nicht erreichbar, erscheint ein Hinweis; die Seite versucht es weiter.
+- **Sicherheit:** Alle Inhalte werden als Text eingefügt, nie als HTML. Im exportierten Bericht werden Sonderzeichen maskiert.
+
+### Projektaufbau
+
+```
+src/
+├── index.html                 HTML-Gerüst mit Platzhaltern für CSS und JS
+├── styles/
+│   ├── main.scss              Einstieg; Reihenfolge der @use = Kaskade
+│   ├── _breakpoints.scss      Umbruchpunkte ($bp-desk 760px, $bp-small 420px)
+│   ├── _tokens.scss           Farben und Schriften, hell und dunkel
+│   ├── _base.scss             Reset, Typografie, Seitenrand
+│   ├── _appbar.scss           Kopfzeile
+│   ├── _bottomnav.scss        Leiste unten und Plus-Knopf
+│   ├── _cards.scss            Karten, Kassenstand, Kennzahlen, Balken
+│   ├── _lists.scss            Listen
+│   ├── _pills.scss            Status-Pillen
+│   ├── _chips.scss            Quartals- und Jahresauswahl
+│   ├── _tables.scss           Tabellen und Beitragsmatrix
+│   ├── _buttons.scss          Knöpfe, Fokus, Filter
+│   ├── _receipts.scss         Beleg-Vorschauen
+│   ├── _forms.scss            Formularfelder
+│   ├── _sheet.scss            Blatt (Dialog)
+│   ├── _feedback.scss         Druck-Rückmeldung, Fehler, Toast
+│   ├── _desktop.scss          Ab Tablet/Desktop
+│   └── _a11y.scss             Kleine Handys, Bewegung/Transparenz/Kontrast reduzieren
+└── js/
+    ├── main.js                Einstieg: Start, Rolle erkennen, Daten abonnieren
+    ├── backend/
+    │   ├── claude.js          Speicher von claude.ai
+    │   └── supabase.js        Supabase: Datenbank, Live-Aktualisierung, Anmeldung, Belege, Zugriffsliste
+    ├── core/
+    │   ├── constants.js       Konten, Kategorien, Monate
+    │   ├── format.js          Geld, Datum, Quartale
+    │   ├── state.js           Ansichten, App-Zustand, Toast
+    │   ├── calc.js            Salden, Fälligkeit, offene Beiträge, Beitragsverlauf
+    │   ├── names.js           Vor- und Nachname
+    │   ├── private.js         Geburtsdatum und Telefon (nur Kassenwart)
+    │   ├── undo.js            Löschen mit Rückgängig
+    │   └── bankcsv.js         Kontoauszug-Parser (Bank und PayPal)
+    ├── ui/
+    │   ├── dom.js             Element-Baukasten h(), Symbole
+    │   └── sheet.js           Blatt mit Federphysik
+    ├── app/
+    │   ├── router.js          Navigation und Rendern
+    │   └── export.js          CSV-Export
+    ├── views/                 overview, dues, transactions, members, settings, report
+    └── dialogs/               transaction-form, receipts, member-form, member-detail, reminder, import
+
+supabase/
+└── schema.sql                 Tabellen, Zugriffsregeln und Beleg-Speicher für Supabase
+config/
+└── supabase.json              Supabase-Adresse und öffentlicher Schlüssel (für die Pages-Variante)
+
+tests/
+├── unit/                      Node-Tests: Parser, Beträge, Quartale, Beitragsverlauf, Salden
+├── e2e/                       Browser-Tests (Playwright) auf Handy- und Desktop-Breite
+│   ├── mock.js                Ersatz für den claude.ai-Speicher, mit denselben Zugriffsregeln
+│   ├── pages.spec.js          Pages-Variante gegen einen nachgebildeten Supabase-Server
+│   └── fixtures.js            Testdaten; „heute“ ist im Test der 10.05.2027
+└── fixtures/                  Beispiel-Kontoauszüge (Sparkasse in Windows-1252, PayPal)
+```
+
+### Bauen
+
+Voraussetzung: Node.js 22 oder neuer, für die Browser-Tests Google Chrome.
+
+```bash
+npm install        # einmalig: Sass und esbuild
+npm run build        # claude.ai-Variante: dist/mannschaftskasse.html
+npm run build:pages  # Pages-Variante:    dist-pages/index.html
+npm run watch        # claude.ai-Variante bei jeder Änderung neu bauen
+npm test             # beide Varianten bauen, dann alle Unit- und Browser-Tests
+npm run test:unit    # nur die schnellen Node-Tests
+npm run test:e2e     # nur die Browser-Tests (braucht Google Chrome)
+```
+
+Die Browser-Tests prüfen alle Ansichten für Kassenwart und Prinz, Buchungen erfassen und löschen mit Rückgängig, Beitragsänderungen nur für die Zukunft, den Datenschutz bei Mitgliedern und den Import von Sparkassen- und PayPal-Auszügen. Für die Pages-Variante prüfen sie Anmeldung, „nicht freigeschaltet“, Lesen und Schreiben über Supabase und dass Prinzen keine privaten Daten bekommen. Auf GitHub laufen alle Tests bei jedem Push automatisch (`.github/workflows/test.yml`).
+
+`dist/` und `dist-pages/` sind nicht im Repository; die Dateien entstehen beim Bauen.
+
+### Lokal ansehen
+`dist/mannschaftskasse.html` lässt sich im Browser öffnen, zeigt dort aber nur „Die Kassendaten sind in dieser Ansicht nicht erreichbar“. Der Speicher existiert nur auf claude.ai.
+
+### Änderungen veröffentlichen
+Nach `npm run build` wird `dist/mannschaftskasse.html` über Claude Code an dieselbe Adresse veröffentlicht. Die gespeicherten Daten bleiben dabei erhalten.
+
+---
+
+## 16. Datenschutz
+
+- **Nur der Kassenwart** sieht Geburtsdatum mit Jahr und Telefonnummer. Diese Angaben liegen in einem eigenen Bereich, den die Speicherregeln für alle anderen sperren; sie erreichen den Browser der Prinzen gar nicht.
+- **Alle eingeladenen Prinzen sehen:** Beiträge jedes Einzelnen, offene Beträge, Trikotnummern, Geburtstage ohne Jahr, IBAN und PayPal-Adresse für Erinnerungen sowie alle Belege.
+- Alle Angaben außer dem Namen sind freiwillig. Vor dem Eintragen sollte jedes Mitglied zustimmen.
+- Importierte Kontoauszüge werden nicht gespeichert, nur die daraus angelegten Buchungen.
+- Belege können persönliche Daten enthalten, z. B. Namen auf Quittungen.
+- Wer aus dem Team ausscheidet, sollte über **Teilen** wieder aus der Liste der Eingeladenen entfernt werden.
+
+---
+
+## 17. Fehlermeldungen und Lösungen
+
+| Meldung | Ursache und Lösung |
+|---|---|
+| „Die Kassendaten sind in dieser Ansicht nicht erreichbar …“ | Nicht angemeldet oder nicht eingeladen. Bei claude.ai anmelden und den Link des Kassenwarts öffnen. |
+| „Die Kassendaten sind gerade nicht erreichbar …“ | Verbindungsproblem. Die Seite versucht es selbst weiter. |
+| „Du hast keine Schreibrechte für diese Kasse.“ | Nur der Besitzer darf schreiben. |
+| „Der Speicher der Kasse ist voll …“ | Alte Buchungen als CSV exportieren und dann löschen. |
+| „Die Kasse beginnt am 01.01.2027 …“ | Das Datum liegt vor dem Start. Den Betrag im Anfangsstand berücksichtigen. |
+| „Wähle zwei verschiedene Konten für die Umbuchung.“ | Von- und Auf-Konto sind gleich. |
+| „Gib an, an wen die Ausgabe ging …“ | Bei Ausgaben ist der Empfänger Pflicht. |
+| „Warte kurz, bis der Beleg hochgeladen ist.“ | Ein Beleg wird noch hochgeladen. |
+| „Dieses Dateiformat geht nicht …“ | Nur Fotos und PDF sind erlaubt. |
+| „Die Datei ist zu groß …“ | Höchstens 32 MB pro Datei. |
+| „Der Speicher für Belege ist voll …“ | Alte Belege entfernen. |
+| „Die Nummer 7 hat schon …“ | Trikotnummer doppelt. Ändern oder erneut auf Speichern tippen. |
+| „Das letzte Beitragsquartal liegt vor dem ersten.“ | „Zahlt bis“ ist früher als „Zahlt ab“. |
+| „In der Datei wurden keine Spalten für Datum und Betrag gefunden …“ | Keine CSV-Datei oder ein ungewöhnliches Format. Als CSV exportieren, nicht als PDF oder Excel. |
+| „Die Datei ist größer als 5 MB …“ | Einen kürzeren Zeitraum exportieren. |
+| „n von m Buchungen wurden angelegt …“ | Der Import wurde unterbrochen. „Erneut versuchen“ bucht nur den Rest; schon Angelegtes ist als „schon gebucht“ markiert. |
+| „Kopieren ist hier nicht möglich.“ | Der Browser erlaubt kein Kopieren. Bei Erinnerungen wird der Text stattdessen markiert; dann manuell kopieren. |
+
+---
+
+## 18. Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `src/` | Quellcode: HTML-Gerüst, SCSS, JavaScript-Module |
+| `build.mjs` | Build-Skript |
+| `package.json` | Abhängigkeiten und Befehle (`build`, `watch`, `test`) |
+| `tests/`, `playwright.config.js` | Unit- und Browser-Tests |
+| `.github/workflows/test.yml` | Tests bei jedem Push auf GitHub |
+| `supabase/schema.sql` | Datenbank für die Pages-Variante |
+| `config/supabase.json` | Supabase-Adresse und öffentlicher Schlüssel |
+| `.github/workflows/pages.yml` | Veröffentlicht die Pages-Variante bei jedem Push auf `main` |
+| `dist/`, `dist-pages/` | Gebaute App (nicht im Repository) |
+| `README.md` | Diese Beschreibung |
+
+---
+
+## 19. GitHub Pages mit Supabase
+
+Die Pages-Variante ist eine normale Webseite. Daten, Anmeldung und Belege liegen in einem eigenen Supabase-Projekt.
+
+### Einmalige Einrichtung
+
+1. **Datenbank anlegen:** Im Supabase-Dashboard **SQL Editor → New query**, den Inhalt von `supabase/schema.sql` einfügen, in der letzten Zeile die eigene E-Mail-Adresse als Kassenwart eintragen, **Run**.
+   Das legt die Tabellen `roles` und `docs`, die Zugriffsregeln, die Live-Aktualisierung und den nicht öffentlichen Beleg-Speicher `belege` an.
+2. **Anmeldung einstellen:** **Authentication → URL Configuration**
+   - *Site URL:* `https://bvbrulez.github.io/mannschaftskasse/`
+   - *Redirect URLs:* dieselbe Adresse
+   Unter **Authentication → Sign In / Providers** muss *Email* aktiv sein.
+3. **Zugang eintragen:** In **Project Settings → API** stehen die *Project URL* und der *publishable/anon key*. Beide in `config/supabase.json` eintragen:
+   ```json
+   { "url": "https://xxxx.supabase.co", "key": "sb_publishable_…" }
+   ```
+   Dieser Schlüssel ist dafür gedacht, in der Webseite zu stehen. Geschützt werden die Daten durch Anmeldung und Zugriffsregeln, nicht durch den Schlüssel. Den *secret/service_role key* niemals eintragen.
+4. **Veröffentlichen:** Committen und auf `main` pushen. Der Workflow `pages.yml` baut die Seite und stellt sie auf GitHub Pages (Settings → Pages → Source: *GitHub Actions*).
+5. **Erste Anmeldung:** Seite öffnen, eigene E-Mail eingeben, Link aus der Mail öffnen. Danach führt die App wie gewohnt durch die Einrichtung der Kasse. Prinzen unter **Einstellungen → Zugriff** freischalten.
+
+### Wie die Daten geschützt sind
+
+| Wer | Darf |
+|---|---|
+| nicht angemeldet | nichts; die Seite zeigt nur die Anmeldung |
+| angemeldet, nicht freigeschaltet | nichts; „Noch nicht freigeschaltet“ |
+| Prinz | alles lesen außer Geburtsjahr und Telefonnummern (`private`), Belege ansehen; nichts ändern |
+| Kassenwart | alles lesen und ändern, Belege hochladen, Zugriff verwalten |
+
+Diese Regeln gelten in der Datenbank selbst (Row Level Security) und für den Beleg-Speicher. Auch wer die Seite umgeht und Supabase direkt anfragt, bekommt nicht mehr. Belege werden über Links angezeigt, die eine Stunde gültig sind.
+
+Jeder kann sich mit seiner E-Mail-Adresse anmelden, sieht aber ohne Freischaltung nichts. Wer das ganz verhindern will, schaltet in Supabase unter **Authentication → Sign In / Providers** „Allow new users to sign up“ aus und lädt die Prinzen dort unter **Authentication → Users → Invite** ein.
+
+### Unterschiede zur claude.ai-Variante
+
+- Downloads (CSV, Kassenbericht) laufen als normaler Browser-Download.
+- Die Daten der beiden Varianten sind getrennt. Ein Kontoauszug-Import oder der CSV-Export hilft, Buchungen bei Bedarf zu übertragen.
+
+---
+
+*Wesselbleker Prinzen im UHC · Freizeithockey ab 35 · Sixpack Liga · Prinzen Herbst Cup*
+*Uhlenhorster Hockeyclub e.V. · Wesselblek, Hamburg*
