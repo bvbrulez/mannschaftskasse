@@ -1,0 +1,51 @@
+name: Sicherung
+
+# Sichert jede Woche alle Kassendaten und Belege aus Supabase.
+# Die Sicherung wird mit BACKUP_PASSWORD verschlüsselt, weil Anhänge von Läufen in einem
+# öffentlichen Repository für jeden angemeldeten GitHub-Nutzer herunterladbar sind.
+# Benötigte Secrets (Settings → Secrets and variables → Actions):
+#   SUPABASE_SECRET_KEY  geheimer Schlüssel aus Supabase (Project Settings → API Keys)
+#   BACKUP_PASSWORD      Passwort für die Verschlüsselung; ohne es ist die Sicherung wertlos
+on:
+  schedule:
+    - cron: "43 2 * * 0"   # Sonntag, 02:43 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Secrets prüfen
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          if [ -z "$SUPABASE_SECRET_KEY" ] || [ -z "$BACKUP_PASSWORD" ]; then
+            echo "::error::Secrets SUPABASE_SECRET_KEY und BACKUP_PASSWORD fehlen (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+      - name: Daten und Belege sichern
+        env:
+          SUPABASE_SECRET_KEY: ${{ secrets.SUPABASE_SECRET_KEY }}
+        run: node scripts/supabase-backup.mjs backup sicherung
+      - name: Verschlüsseln
+        env:
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          name="kasse-$(date -u +%Y-%m-%d)"
+          scripts/sicherung-verschluesseln.sh sicherung "$name.tar.gz.enc"
+          rm -rf sicherung
+          echo "NAME=$name" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}.tar.gz.enc
+          retention-days: 90
+          if-no-files-found: error

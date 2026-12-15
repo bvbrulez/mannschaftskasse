@@ -1,0 +1,95 @@
+// Sicherung und Wiederherstellung der Supabase-Kasse (Tabellen docs und roles, Belege im Bucket "belege").
+//
+//   node scripts/supabase-backup.mjs backup  <ordner>          Daten nach <ordner>/kasse.json, Belege nach <ordner>/belege/
+//   node scripts/supabase-backup.mjs restore <ordner> --ja     Sicherung zurückspielen (überschreibt gleichnamige Einträge)
+//
+// Braucht den geheimen Schlüssel in SUPABASE_SECRET_KEY (sb_secret_… oder service_role).
+// Die Adresse kommt aus SUPABASE_URL oder config/supabase.json.
+// Gibt nie Kassendaten aus, nur Anzahlen.
+import fs from "node:fs";
+import path from "node:path";
+
+const BUCKET = "belege";
+const PAGE = 1000;
+
+export function config(env = process.env) {
+  let url = env.SUPABASE_URL;
+  if (!url) try { url = JSON.parse(fs.readFileSync("config/supabase.json", "utf8")).url; } catch (e) {}
+  const key = env.SUPABASE_SECRET_KEY;
+  if (!url) throw new Error("Supabase-Adresse fehlt (SUPABASE_URL oder config/supabase.json).");
+  if (!key) throw new Error("Geheimer Schlüssel fehlt (SUPABASE_SECRET_KEY).");
+  return { url: url.replace(/\/+$/, ""), key };
+}
+
+function client({ url, key }, fetchImpl = fetch) {
+  // Neue Schlüssel (sb_secret_…) gehören nur in den apikey-Header, alte JWT-Schlüssel zusätzlich in Authorization
+  const auth = key.startsWith("sb_") ? { apikey: key } : { apikey: key, Authorization: `Bearer ${key}` };
+  return async (p, opts = {}) => {
+    const res = await fetchImpl(url + p, { ...opts, headers: { ...auth, ...(opts.headers || {}) } });
+    if (!res.ok) throw new Error(`${opts.method || "GET"} ${p.split("?")[0]} → ${res.status} ${(await res.text()).slice(0, 200)}`);
+    return res;
+  };
+}
+
+async function readTable(req, table, select) {
+  const out = [];
+  for (let from = 0; ; from += PAGE) {
+    const rows = await (await req(`/rest/v1/${table}?select=${select}&order=${table === "docs" ? "collection,id" : "email"}&offset=${from}&limit=${PAGE}`)).json();
+    out.push(...rows);
+    if (rows.length < PAGE) return out;
+  }
+}
+
+async function listFiles(req) {
+  const out = [];
+  for (let offset = 0; ; offset += PAGE) {
+    const rows = await (await req(`/storage/v1/object/list/${BUCKET}`, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prefix: "", limit: PAGE, offset, sortBy: { column: "name", order: "asc" } }) })).json();
+    out.push(...rows.filter(r => r.id).map(r => ({ name: r.name, type: r.metadata?.mimetype || "application/octet-stream" })));
+    if (rows.length < PAGE) return out;
+  }
+}
+
+export async function backup(dir, cfg = config(), fetchImpl = fetch) {
+  const req = client(cfg, fetchImpl);
+  const docs = await readTable(req, "docs", "collection,id,data,updated_at");
+  const roles = await readTable(req, "roles", "email,role");
+  const files = await listFiles(req);
+  fs.mkdirSync(path.join(dir, "belege"), { recursive: true });
+  for (const f of files) {
+    const buf = Buffer.from(await (await req(`/storage/v1/object/${BUCKET}/${encodeURIComponent(f.name)}`)).arrayBuffer());
+    fs.writeFileSync(path.join(dir, "belege", f.name), buf);
+  }
+  const counts = {};
+  for (const d of docs) counts[d.collection] = (counts[d.collection] || 0) + 1;
+  fs.writeFileSync(path.join(dir, "kasse.json"), JSON.stringify({ created: new Date().toISOString(), source: cfg.url, counts, docs, roles, files }, null, 1));
+  return { counts, roles: roles.length, files: files.length };
+}
+
+export async function restore(dir, cfg = config(), fetchImpl = fetch) {
+  const req = client(cfg, fetchImpl);
+  const b = JSON.parse(fs.readFileSync(path.join(dir, "kasse.json"), "utf8"));
+  const upsert = (table, rows) => rows.length && req(`/rest/v1/${table}`, { method: "POST",
+    headers: { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rows) });
+  for (let i = 0; i < b.docs.length; i += 500) await upsert("docs", b.docs.slice(i, i + 500));
+  await upsert("roles", b.roles);
+  for (const f of b.files) {
+    const buf = fs.readFileSync(path.join(dir, "belege", f.name));
+    await req(`/storage/v1/object/${BUCKET}/${encodeURIComponent(f.name)}`, { method: "POST", headers: { "Content-Type": f.type, "x-upsert": "true" }, body: buf });
+  }
+  return { docs: b.docs.length, roles: b.roles.length, files: b.files.length };
+}
+
+if (import.meta.url === `file://${process.argv[1]}`) {
+  const [cmd, dir] = process.argv.slice(2);
+  try {
+    if (cmd === "backup" && dir) {
+      const r = await backup(dir);
+      console.log(`Gesichert: ${Object.entries(r.counts).map(([k, v]) => `${k} ${v}`).join(", ") || "keine Dokumente"}, Rollen ${r.roles}, Belege ${r.files}`);
+    } else if (cmd === "restore" && dir) {
+      if (!process.argv.includes("--ja")) { console.error("Zum Zurückspielen --ja anhängen. Gleichnamige Einträge in Supabase werden überschrieben."); process.exit(2); }
+      const r = await restore(dir);
+      console.log(`Zurückgespielt: ${r.docs} Dokumente, ${r.roles} Rollen, ${r.files} Belege`);
+    } else { console.error("Aufruf: node scripts/supabase-backup.mjs backup|restore <ordner> [--ja]"); process.exit(2); }
+  } catch (e) { console.error("Fehler: " + e.message); process.exit(1); }
+}

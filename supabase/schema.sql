@@ -58,6 +58,11 @@ create policy docs_select on public.docs for select to authenticated
 create policy docs_write on public.docs for all to authenticated
   using (public.my_role() = 'kassenwart') with check (public.my_role() = 'kassenwart');
 
+-- Wachhalten: GitHub-Workflow keepalive.yml ruft diese Funktion zweimal pro Woche auf,
+-- damit das kostenlose Projekt nicht pausiert. Sie liest keine Daten.
+create or replace function public.keepalive() returns integer language sql stable as $$ select 1 $$;
+grant execute on function public.keepalive() to anon, authenticated;
+
 -- Live-Aktualisierung: Änderungen erscheinen sofort bei allen (Regeln gelten auch hier)
 alter table public.docs replica identity full;
 do $$ begin

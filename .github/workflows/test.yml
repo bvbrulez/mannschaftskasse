@@ -17,6 +17,13 @@ jobs:
       - run: npm run build
       - run: npm run build:pages
       - run: npm run test:unit
+      - name: Verschlüsselung der Sicherung prüfen
+        run: |
+          mkdir -p /tmp/s/sicherung && echo '{"probe":1}' > /tmp/s/sicherung/kasse.json
+          BACKUP_PASSWORD='probe passwort' scripts/sicherung-verschluesseln.sh /tmp/s/sicherung /tmp/s/k.enc
+          BACKUP_PASSWORD='probe passwort' scripts/sicherung-entschluesseln.sh /tmp/s/k.enc /tmp/s/aus
+          grep -q '"probe":1' /tmp/s/aus/sicherung/kasse.json
+          ! BACKUP_PASSWORD='falsch' scripts/sicherung-entschluesseln.sh /tmp/s/k.enc /tmp/s/falsch 2>/dev/null
       # Google Chrome ist auf ubuntu-latest vorinstalliert (channel: "chrome")
       - run: npm run test:e2e
       - uses: actions/upload-artifact@v4

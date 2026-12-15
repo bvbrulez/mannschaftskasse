@@ -38,6 +38,7 @@ Einrichtung der Pages-Variante: siehe [Abschnitt 19](#19-github-pages-mit-supaba
 17. [Fehlermeldungen und Lösungen](#17-fehlermeldungen-und-lösungen)
 18. [Dateien](#18-dateien)
 19. [GitHub Pages mit Supabase](#19-github-pages-mit-supabase)
+20. [Betrieb: Wachhalten und Sicherung](#20-betrieb-wachhalten-und-sicherung)
 
 ---
 
@@ -678,6 +679,10 @@ Nach `npm run build` wird `dist/mannschaftskasse.html` über Claude Code an dies
 | `supabase/schema.sql` | Datenbank für die Pages-Variante |
 | `config/supabase.json` | Supabase-Adresse und öffentlicher Schlüssel |
 | `.github/workflows/pages.yml` | Veröffentlicht die Pages-Variante bei jedem Push auf `main` |
+| `.github/workflows/keepalive.yml` | Hält das Supabase-Projekt wach (Montag und Donnerstag) |
+| `.github/workflows/backup.yml` | Verschlüsselte Sicherung aller Daten und Belege (sonntags) |
+| `scripts/supabase-backup.mjs` | Sichern und Zurückspielen |
+| `scripts/sicherung-*.sh` | Sicherung ver- und entschlüsseln |
 | `dist/`, `dist-pages/` | Gebaute App (nicht im Repository) |
 | `README.md` | Diese Beschreibung |
 
@@ -722,6 +727,60 @@ Diese Regeln gelten in der Datenbank selbst (Row Level Security) und für den Be
 
 - Downloads (CSV, Kassenbericht) laufen als normaler Browser-Download.
 - Die Daten der beiden Varianten sind getrennt. Ein Kontoauszug-Import oder der CSV-Export hilft, Buchungen bei Bedarf zu übertragen.
+
+---
+
+## 20. Betrieb: Wachhalten und Sicherung
+
+Zwei GitHub-Workflows laufen nach Zeitplan und kümmern sich um die Supabase-Variante. Beide lassen sich unter **Actions** auch von Hand starten („Run workflow“). Schlägt ein Lauf fehl, schickt GitHub eine E-Mail.
+
+### Wachhalten (`keepalive.yml`)
+
+Kostenlose Supabase-Projekte **pausieren nach etwa einer Woche ohne Anfragen**; die Kasse ist dann nicht erreichbar, bis man das Projekt im Dashboard wiederherstellt. Der Workflow ruft deshalb **montags und donnerstags** die Datenbankfunktion `keepalive()` auf. Sie liefert nur `1` und liest keine Daten. Antwortet Supabase nicht, versucht er es dreimal im Minutenabstand und schlägt dann fehl.
+
+GitHub schaltet Zeitpläne in öffentlichen Repositories nach 60 Tagen ohne Commit ab. Der Workflow aktiviert deshalb bei jedem Lauf sich selbst und die Sicherung neu; das setzt die Frist zurück.
+
+**Einrichtung:** Die Funktion `keepalive` steht in `supabase/schema.sql`. Wer das Schema vor ihrer Einführung angelegt hat, führt im SQL Editor einmal aus:
+
+```sql
+create or replace function public.keepalive() returns integer language sql stable as $$ select 1 $$;
+grant execute on function public.keepalive() to anon, authenticated;
+```
+
+### Sicherung (`backup.yml`)
+
+Jeden **Sonntag** sichert der Workflow alle Dokumente (Einstellungen, Mitglieder, private Daten, Buchungen), die Rollen und alle Belege. Die Sicherung wird mit AES-256 **verschlüsselt** und als Anhang des Laufs **90 Tage** aufbewahrt. Verschlüsselt wird, weil Anhänge in einem öffentlichen Repository für jeden angemeldeten GitHub-Nutzer herunterladbar sind. Im Protokoll stehen nur Anzahlen, keine Daten.
+
+**Einrichtung:** Zwei Secrets unter **Settings → Secrets and variables → Actions → New repository secret** anlegen:
+
+| Secret | Inhalt |
+|---|---|
+| `SUPABASE_SECRET_KEY` | geheimer Schlüssel aus Supabase: **Project Settings → API Keys → Secret keys** (`sb_secret_…`) |
+| `BACKUP_PASSWORD` | ein langes Passwort nur für die Sicherungen. **Sicher aufbewahren:** Ohne dieses Passwort lässt sich keine Sicherung öffnen. |
+
+Oder im Terminal (fragt den Wert ab, ohne ihn anzuzeigen):
+
+```bash
+gh secret set SUPABASE_SECRET_KEY
+gh secret set BACKUP_PASSWORD
+```
+
+Danach einmal **Actions → Sicherung → Run workflow** starten und prüfen, dass der Lauf grün ist.
+
+### Sicherung öffnen und zurückspielen
+
+1. Unter **Actions → Sicherung** den gewünschten Lauf öffnen und den Anhang `kasse-JJJJ-MM-TT` herunterladen (eine ZIP-Datei mit `kasse-JJJJ-MM-TT.tar.gz.enc`).
+2. Entpacken und entschlüsseln (fragt nach `BACKUP_PASSWORD`):
+   ```bash
+   scripts/sicherung-entschluesseln.sh kasse-JJJJ-MM-TT.tar.gz.enc wiederherstellung
+   ```
+   Im Ordner `wiederherstellung/sicherung/` liegen `kasse.json` (alle Daten, lesbar) und `belege/`.
+3. Zurückspielen in Supabase (überschreibt Einträge mit gleicher ID, löscht nichts):
+   ```bash
+   SUPABASE_SECRET_KEY=sb_secret_… node scripts/supabase-backup.mjs restore wiederherstellung/sicherung --ja
+   ```
+
+Ohne `--ja` spielt das Skript nichts zurück. Den geheimen Schlüssel nie in Dateien im Repository schreiben.
 
 ---
 
