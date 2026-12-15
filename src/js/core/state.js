@@ -21,7 +21,8 @@ export function toast(msg, action) {
   clearTimeout(toastT);
   if (pending) { const p = pending; pending = null; p.expire?.(); }
   pending = action || null;
-  t.replaceChildren(h("span", null, msg), action ? h("button", { type: "button", onclick: () => { const a = pending; pending = null; clearTimeout(toastT); t.hidden = true; a?.run(); } }, action.label) : null);
+  // replaceChildren macht aus null den Text „null“, darum nur vorhandene Teile übergeben
+  t.replaceChildren(...[h("span", null, msg), action ? h("button", { type: "button", onclick: () => { const a = pending; pending = null; clearTimeout(toastT); t.hidden = true; a?.run(); } }, action.label) : null].filter(Boolean));
   t.hidden = false; haptic();
   toastT = setTimeout(() => { t.hidden = true; const p = pending; pending = null; p?.expire?.(); }, action ? 6000 : 2600);
 }

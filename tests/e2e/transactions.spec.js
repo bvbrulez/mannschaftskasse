@@ -20,6 +20,7 @@ test("Ausgabe erfassen: Empfänger ist Pflicht", async ({ page, openApp }) => {
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.locator("dialog[open]")).toHaveCount(0);
   await expect(page.locator("#view .item", { hasText: "Schiri Heimspiel" })).toContainText("−45,50 €");
+  await expect(page.locator("#toast")).toHaveText("Buchung gespeichert");
   const tx = Object.values((await store(page)).tx).find(t => t.note === "Schiri Heimspiel");
   expect(tx).toMatchObject({ type: "out", amount: 4550, category: "Schiedsrichter", payee: "Schiedsrichterin K.", account: "bank" });
 });

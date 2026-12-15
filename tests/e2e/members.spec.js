@@ -37,6 +37,7 @@ test("Mehrere Mitglieder auf einmal: Nachname, Vorname", async ({ page, openApp 
   await page.locator("#bulkNames").fill("Neumann, Nora\nLisa Marie Testfrau");
   await page.getByRole("button", { name: "Mitglieder anlegen" }).click();
   await expect(page.locator("#view .item", { hasText: "Testfrau, Lisa Marie" })).toBeVisible();
+  await expect(page.locator("#toast")).toHaveText("2 Mitglieder angelegt");
   const added = Object.values((await store(page)).members).filter(m => ["Neumann", "Testfrau"].includes(m.lastName));
   expect(added.map(m => [m.firstName, m.lastName]).sort()).toEqual([["Lisa Marie", "Testfrau"], ["Nora", "Neumann"]]);
 });
