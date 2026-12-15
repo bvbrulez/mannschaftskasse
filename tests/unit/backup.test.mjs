@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { backup, restore, config } from "../../scripts/supabase-backup.mjs";
+import { backup, restore, config, keyHint } from "../../scripts/supabase-backup.mjs";
 
 function fakeServer(state) {
   const seen = [];
@@ -27,7 +27,7 @@ function fakeServer(state) {
 
 test("Konfiguration verlangt Adresse und geheimen Schlüssel", () => {
   assert.throws(() => config({ SUPABASE_URL: "https://x.supabase.co" }), /Schlüssel fehlt/);
-  assert.deepEqual(config({ SUPABASE_URL: "https://x.supabase.co/", SUPABASE_SECRET_KEY: "k" }), { url: "https://x.supabase.co", key: "k" });
+  assert.deepEqual(config({ SUPABASE_URL: "https://x.supabase.co/", SUPABASE_SECRET_KEY: " sb_secret_k\n" }), { url: "https://x.supabase.co", key: "sb_secret_k" });
 });
 
 test("Sicherung (mit Seitenweise-Lesen) und Wiederherstellung in ein leeres Projekt", async () => {
@@ -55,4 +55,14 @@ test("Sicherung (mit Seitenweise-Lesen) und Wiederherstellung in ein leeres Proj
 test("Falscher Schlüssel: verständlicher Fehler", async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "kasse-"));
   await assert.rejects(backup(dir, { url: "https://x.supabase.co", key: "falsch" }, fakeServer({ docs: [], roles: [], files: {} }).f), /401/);
+});
+
+test("Verwechselte Schlüssel werden erkannt", () => {
+  assert.match(keyHint("sb_publishable_abc"), /öffentlichen Schlüssel/);
+  assert.match(keyHint("sb_secret_abc••••"), /verdeckte/);
+  const jwt = r => "eyJhbGciOiJIUzI1NiJ9." + Buffer.from(JSON.stringify({ role: r })).toString("base64url") + ".x";
+  assert.match(keyHint(jwt("anon")), /Rolle „anon“/);
+  assert.equal(keyHint(jwt("service_role")), null);
+  assert.equal(keyHint("sb_secret_abc"), null);
+  assert.match(keyHint("irgendwas"), /unbekanntes Format \(9 Zeichen/);
 });

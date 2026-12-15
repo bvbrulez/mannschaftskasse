@@ -15,10 +15,25 @@ const PAGE = 1000;
 export function config(env = process.env) {
   let url = env.SUPABASE_URL;
   if (!url) try { url = JSON.parse(fs.readFileSync("config/supabase.json", "utf8")).url; } catch (e) {}
-  const key = env.SUPABASE_SECRET_KEY;
+  const key = (env.SUPABASE_SECRET_KEY || "").trim(); // beim Einfügen mitkopierte Leerzeichen/Zeilenumbrüche entfernen
   if (!url) throw new Error("Supabase-Adresse fehlt (SUPABASE_URL oder config/supabase.json).");
   if (!key) throw new Error("Geheimer Schlüssel fehlt (SUPABASE_SECRET_KEY).");
+  const hint = keyHint(key);
+  if (hint) throw new Error(hint);
   return { url: url.replace(/\/+$/, ""), key };
+}
+
+// Häufige Verwechslungen erkennen, ohne den Schlüssel auszugeben
+export function keyHint(key) {
+  if (key.startsWith("sb_publishable_")) return "SUPABASE_SECRET_KEY enthält den öffentlichen Schlüssel (sb_publishable_…). Nötig ist der geheime Schlüssel (sb_secret_…) aus Project Settings → API Keys.";
+  if (/[•…*]/.test(key)) return "SUPABASE_SECRET_KEY enthält verdeckte Zeichen (•). Im Dashboard den Schlüssel erst aufdecken bzw. über das Kopier-Symbol kopieren.";
+  if (key.startsWith("eyJ")) {
+    try { const role = JSON.parse(Buffer.from(key.split(".")[1], "base64url").toString()).role; if (role !== "service_role") return `SUPABASE_SECRET_KEY ist ein JWT-Schlüssel mit Rolle „${role}“. Nötig ist service_role oder ein geheimer Schlüssel (sb_secret_…).`; }
+    catch (e) { return "SUPABASE_SECRET_KEY sieht aus wie ein JWT, ist aber unvollständig."; }
+    return null;
+  }
+  if (!key.startsWith("sb_secret_")) return `SUPABASE_SECRET_KEY hat ein unbekanntes Format (${key.length} Zeichen, beginnt nicht mit sb_secret_). Nötig ist der geheime Schlüssel aus Project Settings → API Keys.`;
+  return null;
 }
 
 function client({ url, key }, fetchImpl = fetch) {
@@ -26,7 +41,10 @@ function client({ url, key }, fetchImpl = fetch) {
   const auth = key.startsWith("sb_") ? { apikey: key } : { apikey: key, Authorization: `Bearer ${key}` };
   return async (p, opts = {}) => {
     const res = await fetchImpl(url + p, { ...opts, headers: { ...auth, ...(opts.headers || {}) } });
-    if (!res.ok) throw new Error(`${opts.method || "GET"} ${p.split("?")[0]} → ${res.status} ${(await res.text()).slice(0, 200)}`);
+    if (!res.ok) {
+      const extra = res.status === 401 ? ` (Schlüssel mit ${key.length} Zeichen, beginnt mit ${key.slice(0, 10)}…: gehört er zu ${url}?)` : "";
+      throw new Error(`${opts.method || "GET"} ${p.split("?")[0]} → ${res.status} ${(await res.text()).slice(0, 200)}${extra}`);
+    }
     return res;
   };
 }
