@@ -17,6 +17,9 @@ export function renderChrome() {
   const bottom = S.owner ? vis.filter(v => v.id !== "mitglieder") : vis;
   const curBottom = S.owner && S.view === "mitglieder" ? "einstellungen" : S.view;
   document.getElementById("bottomnav").replaceChildren(...bottom.map(v => h("button", { type: "button", "aria-current": v.id === curBottom ? "page" : null, onclick: () => go(v.id) }, icon(v.icon), v.id === "einstellungen" ? "Mehr" : v.label)));
+  // Vor der Anmeldung keine Navigation zeigen (auch keine leeren Leisten)
+  document.getElementById("toptabs").hidden = !!S.screen;
+  document.querySelector(".bottomnav").hidden = !!S.screen;
   document.getElementById("teamName").textContent = S.settings?.teamName || "Wesselbleker Prinzen";
   const r = document.getElementById("role");
   r.textContent = S.screen ? (S.account ? "Kein Zugriff" : "Nicht angemeldet") : S.owner ? "Kassenwart" : "Prinz · nur lesen";

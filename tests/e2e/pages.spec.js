@@ -140,3 +140,13 @@ test("Einstellungen speichern: Meldung ohne Zusatztext", async ({ page, start })
   await page.getByRole("button", { name: "Speichern" }).click();
   await expect(page.locator("#toast")).toHaveText("Einstellungen gespeichert");
 });
+
+test("UHC-Wappen im Kopf und als Favicon", async ({ page, start }) => {
+  await start();
+  const logo = page.locator(".crest.logo img");
+  await expect(logo).toBeVisible();
+  expect(await logo.evaluate(img => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.locator('link[rel="icon"][href="favicon.png"]')).toHaveCount(1);
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", "uhc-logo.png");
+  await expect(page.locator(".bottomnav")).toBeHidden();
+});

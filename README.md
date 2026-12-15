@@ -11,6 +11,7 @@ Die App gibt es in zwei Varianten aus demselben Code. Beide haben **getrennte Da
 | Speicher | claude.ai | Supabase (Datenbank, Anmeldung, Belege) |
 | Anmeldung | Claude-Konto | E-Mail und Passwort: ein Konto für den Kassenwart, ein gemeinsames Lesekonto für alle Prinzen |
 | Prinzen freischalten | über „Teilen“ mit „Kann ansehen“ | Zugangsdaten des Lesekontos weitergeben |
+| Kopf und Favicon | gezeichnete Krone | Wappen des Uhlenhorster HC (`assets/pages/`) |
 | Bauen | `npm run build` | `npm run build:pages` |
 
 Einrichtung der Pages-Variante: siehe [Abschnitt 19](#19-github-pages-mit-supabase).
@@ -672,6 +673,7 @@ Nach `npm run build` wird `dist/mannschaftskasse.html` über Claude Code an dies
 | Datei | Inhalt |
 |---|---|
 | `src/` | Quellcode: HTML-Gerüst, SCSS, JavaScript-Module |
+| `assets/pages/` | UHC-Wappen (`uhc-logo.png`) und Favicon für die Pages-Variante |
 | `build.mjs` | Build-Skript |
 | `package.json` | Abhängigkeiten und Befehle (`build`, `watch`, `test`) |
 | `tests/`, `playwright.config.js` | Unit- und Browser-Tests |

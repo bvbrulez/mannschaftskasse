@@ -8,7 +8,9 @@ test("Kassenwart: alle Ansichten und Einstellungen", async ({ page, openApp }) =
   await expect(page.locator(".hero .big")).toHaveText("1.110,00 €"); // 1.200 € Anfang + 30 € Beitrag − 120 € Platzmiete
   for (const v of VIEWS) { await go(page, v); await expect(page.locator("#view h2, #view h3").first()).toBeVisible(); }
   await go(page, "Einstellungen");
-  await expect(page.getByRole("heading", { name: "Einstellungen" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Einstellungen" })).toBeVisible();  // claude.ai-Variante: gezeichnete Krone statt Vereinswappen
+  await expect(page.locator(".crest svg")).toHaveCount(1);
+  await expect(page.locator(".crest.logo")).toHaveCount(0);
 });
 
 test("Prinz: nur lesen, keine Einstellungen, kein Bearbeiten", async ({ page, openApp }) => {
