@@ -51,7 +51,7 @@ export function viewSettings(first) {
   if (first) return form;
   const membersCard = h("button", { class: "card item", type: "button", style: "display:flex;padding:16px;background:var(--surface);border:0", onclick: () => go("mitglieder") },
     h("div", { class: "ic av" }, icon("users")), h("div", { class: "txt" }, h("span", { class: "t1" }, "Mitglieder verwalten"), h("span", { class: "t2" }, `${S.members.length} im Team · anlegen, bearbeiten, Austritt eintragen`)), h("span", { class: "sub" }, "›"));
-  return [membersCard, form, S.roles ? accessCard() : h("section", { class: "card" }, h("h3", null, "Lesezugriff für Prinzen"),
+  return [membersCard, form, S.password ? accessCard() : h("section", { class: "card" }, h("h3", null, "Lesezugriff für Prinzen"),
     h("p", { class: "sub" }, "Teile diese Seite über „Teilen“ und lade die Prinzen mit der Rolle „Kann ansehen“ ein. Sie melden sich mit ihrem Claude-Konto an, sehen alles und können nichts ändern. Wer nicht eingeladen oder nicht angemeldet ist, sieht keine Kassendaten."))];
 }
 // Beitragsverlauf mit Möglichkeit, eine geplante Änderung zurückzunehmen
@@ -71,33 +71,23 @@ function feeHistoryBox(s) {
         } }, "Entfernen") : null);
     })), note);
 }
-// Zugriff (Supabase-Version): E-Mail-Adressen von Kassenwart und Prinzen verwalten
+// Zugriff (Supabase-Version): zwei feste Konten; der Kassenwart kann sein Passwort ändern
 function accessCard() {
-  const list = h("div", { class: "list" }, h("p", { class: "sub" }, "Lädt …"));
   const err = h("p", { class: "err", hidden: true });
-  const email = h("input", { id: "roleEmail", type: "email", placeholder: "prinz@example.de", autocomplete: "off" });
-  const role = h("select", { id: "roleSel" }, opt("prinz", "Prinz (nur lesen)", true), opt("kassenwart", "Kassenwart", false));
-  const load = async () => {
-    try {
-      const rows = await S.roles.list();
-      list.replaceChildren(...rows.map(r => h("div", { class: "item" },
-        h("div", { class: "txt" }, h("span", { class: "t1" }, r.email), h("span", { class: "t2" }, r.role === "kassenwart" ? "Kassenwart" : "Prinz · nur lesen")),
-        r.email === S.account?.email ? h("span", { class: "sub" }, "du") : h("button", { class: "btn small", type: "button", onclick: async () => {
-          try { await S.roles.remove(r.email); toast("Zugriff entfernt"); load(); } catch (x) { showErr(err, writeErr(x)); }
-        } }, "Entfernen"))));
-    } catch (x) { showErr(err, writeErr(x)); }
-  };
-  load();
+  const pw1 = h("input", { id: "newPw", type: "password", autocomplete: "new-password", minlength: "8" });
+  const pw2 = h("input", { id: "newPw2", type: "password", autocomplete: "new-password" });
   return h("form", { class: "card", onsubmit: async e => {
     e.preventDefault(); err.hidden = true;
-    const v = email.value.trim().toLowerCase();
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return showErr(err, "Gib eine gültige E-Mail-Adresse ein.");
-    try { await S.roles.add(v, role.value); email.value = ""; toast("Zugriff eingetragen"); load(); } catch (x) { showErr(err, writeErr(x)); }
+    if (pw1.value.length < 8) return showErr(err, "Das neue Passwort braucht mindestens 8 Zeichen.");
+    if (pw1.value !== pw2.value) return showErr(err, "Die beiden Passwörter stimmen nicht überein.");
+    try { await S.password.change(pw1.value); pw1.value = pw2.value = ""; toast("Passwort geändert"); }
+    catch (x) { showErr(err, x?.code === "same_password" ? "Das ist schon dein aktuelles Passwort." : "Das Passwort konnte nicht geändert werden. Versuche es noch einmal."); }
   } },
     h("h3", null, "Zugriff"),
-    h("p", { class: "sub" }, "Wer hier eingetragen ist, meldet sich mit einem Link per E-Mail an. Prinzen sehen alles außer Geburtsjahr und Telefonnummern und können nichts ändern. Schicke ihnen danach die Adresse dieser Seite."),
-    list, h("div", { class: "formgrid" }, h("label", { class: "f" }, "E-Mail", email), h("label", { class: "f" }, "Rolle", role)),
-    err, h("div", { class: "actions" }, h("button", { class: "btn primary", type: "submit" }, "Freischalten")));
+    h("p", { class: "sub" }, "Die Prinzen melden sich alle mit dem gemeinsamen Lesekonto an. Sie sehen alles außer Geburtsjahr und Telefonnummern und können nichts ändern. Das Passwort des Lesekontos änderst du im Supabase-Dashboard unter Authentication → Users."),
+    h("div", { class: "eyebrow" }, "Dein Passwort ändern"),
+    h("div", { class: "formgrid" }, h("label", { class: "f" }, "Neues Passwort", pw1), h("label", { class: "f" }, "Wiederholen", pw2)),
+    err, h("div", { class: "actions" }, h("button", { class: "btn primary", type: "submit" }, "Passwort ändern")));
 }
 export function showErr(el, msg) { el.textContent = msg; el.hidden = false; }
 export function writeErr(x) {

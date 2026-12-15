@@ -13,13 +13,18 @@ async function fakeSupabase(page, { role, data = seed() }) {
     if (k.includes("/")) { const [c, id] = k.split("/"); rows.push({ collection: c, id, data: v }); }
     else for (const [id, d] of Object.entries(v)) rows.push({ collection: k, id, data: d });
   }
-  const log = { upserts: [], deletes: [], otp: [] };
+  const log = { upserts: [], deletes: [], logins: [] };
   const visible = r => role === "kassenwart" || (role === "prinz" && r.collection !== "private");
   const eq = (u, k) => u.searchParams.get(k)?.replace(/^eq\./, "");
   await page.route("https://test.supabase.co/**", async route => {
     const req = route.request(), u = new URL(req.url()), m = req.method();
     const json = (body, status = 200) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
-    if (u.pathname === "/auth/v1/otp") { log.otp.push(req.postDataJSON()); return json({}); }
+    if (u.pathname === "/auth/v1/token" && u.searchParams.get("grant_type") === "password") {
+      const b = req.postDataJSON(); log.logins.push(b.email);
+      if (b.password !== "richtig") return json({ code: "invalid_credentials", error_code: "invalid_credentials", msg: "Invalid login credentials" }, 400);
+      return json(JSON.parse(session(b.email)));
+    }
+    if (u.pathname === "/auth/v1/user" && m === "PUT") { log.password = req.postDataJSON().password; return json(JSON.parse(session("kasse@example.de")).user); }
     if (u.pathname === "/auth/v1/logout") return route.fulfill({ status: 204 });
     if (u.pathname === "/rest/v1/rpc/my_role") return json(role ?? null);
     if (u.pathname === "/rest/v1/docs") {
@@ -73,17 +78,22 @@ const test = base.extend({
   },
 });
 
-test("Ohne Anmeldung: Anmeldelink anfordern", async ({ page, start }) => {
-  const log = await start();
+test("Anmelden mit E-Mail und Passwort", async ({ page, start }) => {
+  const log = await start({ role: "prinz" });
   await expect(page.locator("#role")).toHaveText("Nicht angemeldet");
   await expect(page.locator("#toptabs button")).toHaveCount(0);
-  await page.locator("#loginEmail").fill("prinz@example.de");
-  await page.getByRole("button", { name: "Anmeldelink senden" }).click();
-  await expect(page.getByRole("heading", { name: "Schau in dein Postfach" })).toBeVisible();
-  expect(log.otp[0].email).toBe("prinz@example.de");
+  await page.locator("#loginEmail").fill("Reader@uhc-prinzen.de");
+  await page.locator("#loginPassword").fill("falsch");
+  await page.getByRole("button", { name: "Anmelden" }).click();
+  await expect(page.locator(".card.auth .err")).toHaveText("E-Mail-Adresse oder Passwort stimmt nicht.");
+  await page.locator("#loginPassword").fill("richtig");
+  await page.getByRole("button", { name: "Anmelden" }).click();
+  await expect(page.locator("#role")).toHaveText("Prinz · nur lesen");
+  await expect(page.locator("#account")).toContainText("Angemeldet als reader@uhc-prinzen.de");
+  expect(log.logins).toEqual(["reader@uhc-prinzen.de", "reader@uhc-prinzen.de"]);
 });
 
-test("Angemeldet, aber nicht freigeschaltet", async ({ page, start }) => {
+test("Angemeldet, aber ohne Rolle", async ({ page, start }) => {
   await start({ email: "fremd@example.de", role: null });
   await expect(page.getByRole("heading", { name: "Noch nicht freigeschaltet" })).toBeVisible();
   await expect(page.locator("#account")).toContainText("Angemeldet als fremd@example.de");
@@ -104,7 +114,16 @@ test("Kassenwart: Daten aus Supabase, Buchung speichern und löschen", async ({ 
   expect(log.deletes).toEqual(["tx/t2"]);
   // Geburtsdatum und Telefon aus der Sammlung "private"
   await go(page, "Mitglieder");
-  await expect(page.locator("#view .item", { hasText: "Muster, Anton" }).first()).toContainText("0171 2345678");
+  await expect(page.locator("#view .item", { hasText: "Muster, Anton" }).first()).toContainText("0171 2345678");  // Eigenes Passwort ändern
+  await go(page, "Einstellungen");
+  await page.locator("#newPw").fill("neues-passwort");
+  await page.locator("#newPw2").fill("anderes");
+  await page.getByRole("button", { name: "Passwort ändern" }).click();
+  await expect(page.locator(".card .err", { hasText: "stimmen nicht überein" })).toBeVisible();
+  await page.locator("#newPw2").fill("neues-passwort");
+  await page.getByRole("button", { name: "Passwort ändern" }).click();
+  await expect(page.locator("#toast")).toContainText("Passwort geändert");
+  expect(log.password).toBe("neues-passwort");
 });
 
 test("Prinz: liest, sieht keine privaten Daten, kann nichts ändern", async ({ page, start }) => {

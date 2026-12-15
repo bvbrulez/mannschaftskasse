@@ -1,7 +1,7 @@
 -- Mannschaftskasse Wesselbleker Prinzen: Datenbank für die GitHub-Pages-Version
 --
 -- Einmal im Supabase-Dashboard ausführen: SQL Editor → New query → diesen Inhalt einfügen →
--- in der letzten Zeile DEINE E-Mail-Adresse eintragen → Run.
+-- Run.
 -- Das Skript lässt sich gefahrlos erneut ausführen; vorhandene Daten bleiben erhalten.
 --
 -- Aufbau
@@ -80,6 +80,9 @@ create policy belege_insert on storage.objects for insert to authenticated
 create policy belege_delete on storage.objects for delete to authenticated
   using (bucket_id = 'belege' and public.my_role() = 'kassenwart');
 
--- Erster Kassenwart: hier deine E-Mail-Adresse eintragen (klein geschrieben)
-insert into public.roles (email, role) values ('DEINE-EMAIL@example.de', 'kassenwart')
+-- Die beiden Konten und ihre Rollen. Die Konten selbst legst du unter
+-- Authentication → Users → Add user → Create new user an (mit „Auto Confirm User“).
+insert into public.roles (email, role) values
+  ('kassenwart@uhc-prinzen.de', 'kassenwart'),
+  ('reader@uhc-prinzen.de', 'prinz')
 on conflict (email) do update set role = excluded.role;

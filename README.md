@@ -9,8 +9,8 @@ Die App gibt es in zwei Varianten aus demselben Code. Beide haben **getrennte Da
 |---|---|---|
 | Adresse | https://claude.ai/artifact/Nf6DdgYqg8xNbBpyWYy13N | https://bvbrulez.github.io/mannschaftskasse/ |
 | Speicher | claude.ai | Supabase (Datenbank, Anmeldung, Belege) |
-| Anmeldung | Claude-Konto | Link per E-Mail, ohne Passwort |
-| Prinzen freischalten | über „Teilen“ mit „Kann ansehen“ | in der App unter Einstellungen → Zugriff |
+| Anmeldung | Claude-Konto | E-Mail und Passwort: ein Konto für den Kassenwart, ein gemeinsames Lesekonto für alle Prinzen |
+| Prinzen freischalten | über „Teilen“ mit „Kann ansehen“ | Zugangsdaten des Lesekontos weitergeben |
 | Bauen | `npm run build` | `npm run build:pages` |
 
 Einrichtung der Pages-Variante: siehe [Abschnitt 19](#19-github-pages-mit-supabase).
@@ -86,7 +86,14 @@ Es gibt genau zwei Rollen.
 2. Die Prinzen mit ihrer E-Mail-Adresse einladen und die Rolle **„Kann ansehen“** wählen.
 3. Die Prinzen melden sich mit ihrem eigenen Claude-Konto an und öffnen den Link.
 
-**GitHub Pages:** Als Kassenwart unter **Einstellungen → Zugriff** die E-Mail-Adresse eintragen und „Prinz“ wählen, dann den Prinzen die Adresse der Seite schicken. Sie melden sich mit einem Link per E-Mail an. Wer nicht eingetragen ist, sieht nach der Anmeldung nur „Noch nicht freigeschaltet“. Unten auf jeder Seite steht „Angemeldet als … · Abmelden“.
+**GitHub Pages:** Es gibt genau zwei Konten:
+
+| Konto | Rolle |
+|---|---|
+| `kassenwart@uhc-prinzen.de` | Kassenwart: liest und ändert alles |
+| `reader@uhc-prinzen.de` | Prinz: gemeinsames Lesekonto für alle anderen |
+
+Die Prinzen bekommen die Adresse der Seite und die Zugangsdaten des Lesekontos. Unten auf jeder Seite steht „Angemeldet als … · Abmelden“.
 
 Der Schutz liegt nicht nur in der Oberfläche, sondern in den Speicherregeln: Lesen darf jeder Eingeladene, schreiben nur der Besitzer (`read: "view"`, `write: "owner"`). Wer nicht eingeladen oder nicht angemeldet ist, sieht keine Kassendaten, sondern nur den Hinweis, sich anzumelden.
 
@@ -612,7 +619,7 @@ npm run test:unit    # nur die schnellen Node-Tests
 npm run test:e2e     # nur die Browser-Tests (braucht Google Chrome)
 ```
 
-Die Browser-Tests prüfen alle Ansichten für Kassenwart und Prinz, Buchungen erfassen und löschen mit Rückgängig, Beitragsänderungen nur für die Zukunft, den Datenschutz bei Mitgliedern und den Import von Sparkassen- und PayPal-Auszügen. Für die Pages-Variante prüfen sie Anmeldung, „nicht freigeschaltet“, Lesen und Schreiben über Supabase und dass Prinzen keine privaten Daten bekommen. Auf GitHub laufen alle Tests bei jedem Push automatisch (`.github/workflows/test.yml`).
+Die Browser-Tests prüfen alle Ansichten für Kassenwart und Prinz, Buchungen erfassen und löschen mit Rückgängig, Beitragsänderungen nur für die Zukunft, den Datenschutz bei Mitgliedern und den Import von Sparkassen- und PayPal-Auszügen. Für die Pages-Variante prüfen sie Anmeldung mit Passwort (auch falsches Passwort), Konto ohne Rolle, Passwortwechsel, Lesen und Schreiben über Supabase und dass Prinzen keine privaten Daten bekommen. Auf GitHub laufen alle Tests bei jedem Push automatisch (`.github/workflows/test.yml`).
 
 `dist/` und `dist-pages/` sind nicht im Repository; die Dateien entstehen beim Bauen.
 
@@ -682,32 +689,34 @@ Die Pages-Variante ist eine normale Webseite. Daten, Anmeldung und Belege liegen
 
 ### Einmalige Einrichtung
 
-1. **Datenbank anlegen:** Im Supabase-Dashboard **SQL Editor → New query**, den Inhalt von `supabase/schema.sql` einfügen, in der letzten Zeile die eigene E-Mail-Adresse als Kassenwart eintragen, **Run**.
-   Das legt die Tabellen `roles` und `docs`, die Zugriffsregeln, die Live-Aktualisierung und den nicht öffentlichen Beleg-Speicher `belege` an.
-2. **Anmeldung einstellen:** **Authentication → URL Configuration**
-   - *Site URL:* `https://bvbrulez.github.io/mannschaftskasse/`
-   - *Redirect URLs:* dieselbe Adresse
-   Unter **Authentication → Sign In / Providers** muss *Email* aktiv sein.
+1. **Datenbank anlegen:** Im Supabase-Dashboard **SQL Editor → New query**, den Inhalt von `supabase/schema.sql` einfügen, **Run**.
+   Das legt die Tabellen `roles` und `docs`, die Zugriffsregeln, die Live-Aktualisierung und den nicht öffentlichen Beleg-Speicher `belege` an und ordnet den beiden Konten ihre Rolle zu.
+2. **Konten anlegen:** **Authentication → Users → Add user → Create new user**, jeweils mit **Auto Confirm User**:
+   - `kassenwart@uhc-prinzen.de` mit einem eigenen, starken Passwort
+   - `reader@uhc-prinzen.de` mit dem gemeinsamen Lesepasswort
+   Danach unter **Authentication → Sign In / Providers** „Allow new users to sign up“ **ausschalten**, damit niemand weitere Konten anlegt. *Email* als Anmeldeweg muss aktiv bleiben.
 3. **Zugang eintragen:** In **Project Settings → API** stehen die *Project URL* und der *publishable/anon key*. Beide in `config/supabase.json` eintragen:
    ```json
    { "url": "https://xxxx.supabase.co", "key": "sb_publishable_…" }
    ```
    Dieser Schlüssel ist dafür gedacht, in der Webseite zu stehen. Geschützt werden die Daten durch Anmeldung und Zugriffsregeln, nicht durch den Schlüssel. Den *secret/service_role key* niemals eintragen.
 4. **Veröffentlichen:** Committen und auf `main` pushen. Der Workflow `pages.yml` baut die Seite und stellt sie auf GitHub Pages (Settings → Pages → Source: *GitHub Actions*).
-5. **Erste Anmeldung:** Seite öffnen, eigene E-Mail eingeben, Link aus der Mail öffnen. Danach führt die App wie gewohnt durch die Einrichtung der Kasse. Prinzen unter **Einstellungen → Zugriff** freischalten.
+5. **Erste Anmeldung:** Seite öffnen, mit dem Kassenwart-Konto anmelden. Danach führt die App wie gewohnt durch die Einrichtung der Kasse.
 
 ### Wie die Daten geschützt sind
 
 | Wer | Darf |
 |---|---|
 | nicht angemeldet | nichts; die Seite zeigt nur die Anmeldung |
-| angemeldet, nicht freigeschaltet | nichts; „Noch nicht freigeschaltet“ |
-| Prinz | alles lesen außer Geburtsjahr und Telefonnummern (`private`), Belege ansehen; nichts ändern |
-| Kassenwart | alles lesen und ändern, Belege hochladen, Zugriff verwalten |
+| anderes Konto ohne Rolle | nichts; „Noch nicht freigeschaltet“ |
+| `reader@uhc-prinzen.de` (Prinz) | alles lesen außer Geburtsjahr und Telefonnummern (`private`), Belege ansehen; nichts ändern |
+| `kassenwart@uhc-prinzen.de` | alles lesen und ändern, Belege hochladen, eigenes Passwort ändern |
 
 Diese Regeln gelten in der Datenbank selbst (Row Level Security) und für den Beleg-Speicher. Auch wer die Seite umgeht und Supabase direkt anfragt, bekommt nicht mehr. Belege werden über Links angezeigt, die eine Stunde gültig sind.
 
-Jeder kann sich mit seiner E-Mail-Adresse anmelden, sieht aber ohne Freischaltung nichts. Wer das ganz verhindern will, schaltet in Supabase unter **Authentication → Sign In / Providers** „Allow new users to sign up“ aus und lädt die Prinzen dort unter **Authentication → Users → Invite** ein.
+**Zum Lesekonto:** Alle Prinzen teilen sich ein Passwort, und die Seite ist öffentlich erreichbar. Wer die Zugangsdaten kennt oder errät, sieht die ganze Kasse (außer Geburtsjahr und Telefon). Ein langes Passwort schützt deutlich besser als ein kurzes. Außerdem kann jedes angemeldete Konto bei Supabase sein eigenes Passwort ändern; ändert jemand das Lesepasswort, setzt der Kassenwart es unter **Authentication → Users** zurück. Wenn das Lesepasswort an jemanden gelangt ist, der es nicht haben soll: dort ändern und neu verteilen.
+
+**Passwörter ändern:** Der Kassenwart ändert sein eigenes Passwort in der App unter **Einstellungen → Zugriff**, das Lesepasswort im Supabase-Dashboard.
 
 ### Unterschiede zur claude.ai-Variante
 

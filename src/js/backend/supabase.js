@@ -1,4 +1,4 @@
-// Speicher-Anbindung für die Version auf GitHub Pages: Supabase (Datenbank, Anmeldung, Dateispeicher).
+// Speicher-Anbindung für die Version auf GitHub Pages: Supabase (Datenbank, Anmeldung mit E-Mail und Passwort, Dateispeicher).
 // Bildet dieselbe Schnittstelle nach wie der Speicher von claude.ai (doc/collection, onSnapshot,
 // set/update/delete), damit der übrige Code für beide Versionen gleich bleibt.
 // Wer was darf, entscheiden die Regeln in der Datenbank (supabase/schema.sql), nicht diese Datei.
@@ -129,38 +129,35 @@ const downloads = {
   },
 };
 
-// Zugriffsliste: Kassenwart und Prinzen nach E-Mail-Adresse
-function makeRoles(sb) {
-  return {
-    async list() { const { data, error } = await sb.from("roles").select("email,role").order("role").order("email"); if (error) throw mapErr(error); return data; },
-    async add(email, role) { const { error } = await sb.from("roles").upsert({ email: email.trim().toLowerCase(), role }); if (error) throw mapErr(error); },
-    async remove(email) { const { error } = await sb.from("roles").delete().eq("email", email); if (error) throw mapErr(error); },
-  };
+// Eigenes Passwort ändern (nur für den Kassenwart angeboten)
+function makePassword(sb) {
+  return { async change(password) { const { error } = await sb.auth.updateUser({ password }); if (error) throw error; } };
 }
 
 /* ---------- Bildschirme vor dem Laden der Kasse ---------- */
 const card = (...kids) => h("section", { class: "card auth" }, ...kids);
 
 function loginScreen(sb) {
-  const email = h("input", { id: "loginEmail", type: "email", required: true, autocomplete: "email", placeholder: "name@example.de" });
+  const email = h("input", { id: "loginEmail", type: "email", required: true, autocomplete: "username", placeholder: "name@uhc-prinzen.de" });
+  const pw = h("input", { id: "loginPassword", type: "password", required: true, autocomplete: "current-password" });
   const err = h("p", { class: "err", hidden: true });
-  const btn = h("button", { class: "btn primary", type: "submit" }, "Anmeldelink senden");
-  const form = h("form", { class: "card auth", onsubmit: async e => {
+  const btn = h("button", { class: "btn primary", type: "submit" }, "Anmelden");
+  return h("form", { class: "card auth", onsubmit: async e => {
     e.preventDefault(); err.hidden = true; btn.disabled = true;
-    const { error } = await sb.auth.signInWithOtp({ email: email.value.trim(), options: { emailRedirectTo: location.origin + location.pathname } });
+    const { error } = await sb.auth.signInWithPassword({ email: email.value.trim().toLowerCase(), password: pw.value });
     btn.disabled = false;
-    if (error) { err.textContent = error.status === 429 ? "Zu viele Versuche. Warte ein paar Minuten und versuche es dann noch einmal." : "Der Link konnte nicht verschickt werden. Prüfe die Adresse und versuche es noch einmal."; err.hidden = false; return; }
-    form.replaceChildren(h("div", { class: "eyebrow" }, "Fast geschafft"), h("h2", null, "Schau in dein Postfach"),
-      h("p", { class: "sub" }, `Wir haben einen Anmeldelink an ${email.value.trim()} geschickt. Öffne ihn am besten auf diesem Gerät. Der Link ist eine Stunde gültig.`),
-      h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => location.reload() }, "Andere Adresse")));
+    if (!error) return; // die Seite lädt nach der Anmeldung neu
+    err.textContent = error.status === 429 ? "Zu viele Versuche. Warte ein paar Minuten und versuche es dann noch einmal."
+      : error.status === 400 || error.status === 401 ? "E-Mail-Adresse oder Passwort stimmt nicht."
+      : "Die Anmeldung hat nicht geklappt. Prüfe die Verbindung und versuche es noch einmal.";
+    err.hidden = false; pw.select();
   } },
     h("div", { class: "eyebrow" }, "Mannschaftskasse"), h("h2", null, "Anmelden"),
-    h("p", { class: "sub" }, "Gib deine E-Mail-Adresse ein. Du bekommst einen Link, mit dem du dich ohne Passwort anmeldest. Sehen kannst du die Kasse, wenn der Kassenwart deine Adresse freigeschaltet hat."),
-    h("label", { class: "f" }, "E-Mail", email), err, h("div", { class: "actions" }, btn));
-  return form;
+    h("p", { class: "sub" }, "Melde dich mit der E-Mail-Adresse und dem Passwort an, die du vom Kassenwart bekommen hast."),
+    h("label", { class: "f" }, "E-Mail", email), h("label", { class: "f" }, "Passwort", pw), err, h("div", { class: "actions" }, btn));
 }
 const notAllowedScreen = (email, sb) => card(h("div", { class: "eyebrow" }, "Kein Zugriff"), h("h2", null, "Noch nicht freigeschaltet"),
-  h("p", { class: "sub" }, `Du bist als ${email} angemeldet. Diese Adresse ist für die Kasse noch nicht freigeschaltet. Bitte den Kassenwart, dich einzutragen, und lade die Seite danach neu.`),
+  h("p", { class: "sub" }, `Du bist als ${email} angemeldet. Dieses Konto hat keinen Zugriff auf die Kasse. Melde dich mit dem Konto an, das du vom Kassenwart bekommen hast.`),
   h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => sb.auth.signOut() }, "Abmelden"), h("button", { class: "btn primary", type: "button", onclick: () => location.reload() }, "Neu laden")));
 const messageScreen = (title, text) => card(h("h2", null, title), h("p", { class: "sub" }, text));
 
@@ -176,5 +173,5 @@ export async function connect() {
   const account = { email, logout: () => sb.auth.signOut() };
   if (!role) return { screen: () => notAllowedScreen(email, sb), account };
   const owner = role === "kassenwart";
-  return { db: makeDb(sb), owner, dl: downloads, assets: owner ? makeAssets(sb) : null, assetUrl: makeAssetUrl(sb), account, roles: owner ? makeRoles(sb) : null };
+  return { db: makeDb(sb), owner, dl: downloads, assets: owner ? makeAssets(sb) : null, assetUrl: makeAssetUrl(sb), account, password: owner ? makePassword(sb) : null };
 }

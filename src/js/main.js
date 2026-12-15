@@ -25,7 +25,7 @@ render();
   S.dl = S.owner ? b.dl : null;
   S.assets = S.owner ? b.assets : null;
   S.assetUrl = b.assetUrl || null;
-  S.roles = b.roles || null;
+  S.password = b.password || null;
   const slowT = setTimeout(() => { S.slow = true; render(); }, 10000);
   const done = k => { S.ready[k] = true; if (S.ready.s && S.ready.m && S.ready.t) clearTimeout(slowT); };
   const fail = k => () => { done(k); render(); };
