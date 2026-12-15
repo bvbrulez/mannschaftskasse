@@ -90,7 +90,7 @@ Es gibt genau zwei Rollen.
 
 | Konto | Rolle |
 |---|---|
-| `kassenwart@uhc-prinzen.de` | Kassenwart: liest und ändert alles |
+| E-Mail-Adresse des Kassenwarts | Kassenwart: liest und ändert alles |
 | `reader@uhc-prinzen.de` | Prinz: gemeinsames Lesekonto für alle anderen |
 
 Die Prinzen bekommen die Adresse der Seite und die Zugangsdaten des Lesekontos. Unten auf jeder Seite steht „Angemeldet als … · Abmelden“.
@@ -689,10 +689,10 @@ Die Pages-Variante ist eine normale Webseite. Daten, Anmeldung und Belege liegen
 
 ### Einmalige Einrichtung
 
-1. **Datenbank anlegen:** Im Supabase-Dashboard **SQL Editor → New query**, den Inhalt von `supabase/schema.sql` einfügen, **Run**.
-   Das legt die Tabellen `roles` und `docs`, die Zugriffsregeln, die Live-Aktualisierung und den nicht öffentlichen Beleg-Speicher `belege` an und ordnet den beiden Konten ihre Rolle zu.
+1. **Datenbank anlegen:** Im Supabase-Dashboard **SQL Editor → New query**, den Inhalt von `supabase/schema.sql` einfügen, in den letzten Zeilen `KASSENWART-EMAIL` durch die E-Mail-Adresse des Kassenwarts ersetzen, **Run**.
+   Das legt die Tabellen `roles` und `docs`, die Zugriffsregeln, die Live-Aktualisierung und den nicht öffentlichen Beleg-Speicher `belege` an und ordnet den beiden Konten ihre Rolle zu. Die Kassenwart-Adresse steht bewusst nicht im Repository, weil es öffentlich ist. Einen Wechsel des Kassenwarts beschreibt der Kommentar am Ende von `schema.sql`.
 2. **Konten anlegen:** **Authentication → Users → Add user → Create new user**, jeweils mit **Auto Confirm User**:
-   - `kassenwart@uhc-prinzen.de` mit einem eigenen, starken Passwort
+   - die E-Mail-Adresse des Kassenwarts mit einem eigenen, starken Passwort
    - `reader@uhc-prinzen.de` mit dem gemeinsamen Lesepasswort
    Danach unter **Authentication → Sign In / Providers** „Allow new users to sign up“ **ausschalten**, damit niemand weitere Konten anlegt. *Email* als Anmeldeweg muss aktiv bleiben.
 3. **Zugang eintragen:** In **Project Settings → API** stehen die *Project URL* und der *publishable/anon key*. Beide in `config/supabase.json` eintragen:
@@ -710,7 +710,7 @@ Die Pages-Variante ist eine normale Webseite. Daten, Anmeldung und Belege liegen
 | nicht angemeldet | nichts; die Seite zeigt nur die Anmeldung |
 | anderes Konto ohne Rolle | nichts; „Noch nicht freigeschaltet“ |
 | `reader@uhc-prinzen.de` (Prinz) | alles lesen außer Geburtsjahr und Telefonnummern (`private`), Belege ansehen; nichts ändern |
-| `kassenwart@uhc-prinzen.de` | alles lesen und ändern, Belege hochladen, eigenes Passwort ändern |
+| Kassenwart-Konto | alles lesen und ändern, Belege hochladen, eigenes Passwort ändern |
 
 Diese Regeln gelten in der Datenbank selbst (Row Level Security) und für den Beleg-Speicher. Auch wer die Seite umgeht und Supabase direkt anfragt, bekommt nicht mehr. Belege werden über Links angezeigt, die eine Stunde gültig sind.
 
