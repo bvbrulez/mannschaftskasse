@@ -1,5 +1,6 @@
 // Einstieg: Start und Datenanbindung
 import { connect } from "backend"; // claude.ai oder Supabase, je nach Bauvariante
+import { setupInstall } from "./app/install.js";
 import { render } from "./app/router.js";
 import { S } from "./core/state.js";
 import { openTx } from "./dialogs/transaction-form.js";
@@ -12,6 +13,7 @@ fab.append(icon("plus"));
 fab.addEventListener("click", () => openTx({ type: "out" }));
 
 render();
+setupInstall();
 
 (async () => {
   const b = await connect().catch(() => ({}));

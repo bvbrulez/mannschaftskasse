@@ -35,7 +35,7 @@ async function build() {
     legalComments: "none",
     minify: pages, // Supabase-Bibliothek klein halten
     plugins: [backendPlugin],
-    define: { __SUPABASE__: JSON.stringify(pages ? supabaseConfig() : null) },
+    define: { __SUPABASE__: JSON.stringify(pages ? supabaseConfig() : null), __PAGES__: JSON.stringify(pages) },
   })).outputFiles[0].text;
   if (/<\/script/i.test(js) || /<\/style/i.test(css)) throw new Error("Code enthält </script> oder </style>");
   let html = fs.readFileSync("src/index.html", "utf8")
@@ -47,7 +47,7 @@ async function build() {
     const crest = /<div class="crest" aria-hidden="true"><svg[\s\S]*?<\/svg><\/div>/;
     if (!crest.test(html)) throw new Error("Wappen-Platzhalter in src/index.html nicht gefunden");
     html = html.replace(crest, '<div class="crest logo" aria-hidden="true"><img src="uhc-logo.png" alt="" width="42" height="42"></div>');
-    html = `<!doctype html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<meta name="robots" content="noindex">\n<link rel="icon" type="image/png" sizes="32x32" href="favicon.png">\n<link rel="icon" type="image/png" sizes="192x192" href="uhc-logo.png">\n<link rel="apple-touch-icon" href="uhc-logo.png">\n</head>\n<body>\n${html}</body>\n</html>\n`;
+    html = `<!doctype html>\n<html lang="de">\n<head>\n<meta charset="utf-8">\n<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n<meta name="robots" content="noindex">\n<link rel="icon" type="image/png" sizes="32x32" href="favicon.png">\n<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">\n<link rel="apple-touch-icon" href="apple-touch-icon.png">\n<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#8c0b3b">\n<meta name="mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<meta name="apple-mobile-web-app-title" content="Prinzen-Kasse">\n</head>\n<body>\n${html}</body>\n</html>\n`;
   }
   fs.mkdirSync(path.dirname(out), { recursive: true });
   if (pages) for (const f of fs.readdirSync("assets/pages")) fs.copyFileSync(path.join("assets/pages", f), path.join(path.dirname(out), f));

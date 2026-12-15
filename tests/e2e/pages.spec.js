@@ -1,6 +1,7 @@
 // GitHub-Pages-Variante: Anmeldung und Supabase-Anbindung gegen einen nachgebildeten Server.
 import { test as base, expect } from "@playwright/test";
 import path from "node:path";
+import fs from "node:fs";
 import { go, seed, TODAY } from "./fixtures.js";
 
 const APP = "file://" + path.resolve(import.meta.dirname, "../../dist-pages-test/index.html");
@@ -147,6 +148,20 @@ test("UHC-Wappen im Kopf und als Favicon", async ({ page, start }) => {
   await expect(logo).toBeVisible();
   expect(await logo.evaluate(img => img.complete && img.naturalWidth)).toBeGreaterThan(0);
   await expect(page.locator('link[rel="icon"][href="favicon.png"]')).toHaveCount(1);
-  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", "uhc-logo.png");
+  await expect(page.locator('link[rel="apple-touch-icon"]')).toHaveAttribute("href", "apple-touch-icon.png");
+  await expect(page.locator('link[rel="manifest"]')).toHaveAttribute("href", "manifest.webmanifest");
   await expect(page.locator(".bottomnav")).toBeHidden();
+});
+
+test("Als App installierbar: Manifest, Symbole, Hinweis fürs iPhone", async ({ page, start }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1" }));
+  await start();
+  await expect(page.locator("#install")).toContainText("Zum Home-Bildschirm");
+  // file:// erlaubt kein fetch, darum das Manifest direkt aus dem Build lesen
+  const m = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../dist-pages-test/manifest.webmanifest"), "utf8"));
+  expect(m).toMatchObject({ display: "standalone", start_url: "./", short_name: "Prinzen-Kasse" });
+  for (const i of m.icons) {
+    const ok = await page.evaluate(async src => { const img = new Image(); img.src = src; await img.decode(); return img.naturalWidth; }, i.src);
+    expect(ok, i.src).toBe(Number(i.sizes.split("x")[0]));
+  }
 });

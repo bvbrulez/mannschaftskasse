@@ -12,6 +12,7 @@ Die App gibt es in zwei Varianten aus demselben Code. Beide haben **getrennte Da
 | Anmeldung | Claude-Konto | E-Mail und Passwort: ein Konto für den Kassenwart, ein gemeinsames Lesekonto für alle Prinzen |
 | Prinzen freischalten | über „Teilen“ mit „Kann ansehen“ | Zugangsdaten des Lesekontos weitergeben |
 | Kopf und Favicon | gezeichnete Krone | Wappen des Uhlenhorster HC (`assets/pages/`) |
+| Als App aufs Handy | – | ja, mit Wappen als Symbol (siehe unten) |
 | Bauen | `npm run build` | `npm run build:pages` |
 
 Einrichtung der Pages-Variante: siehe [Abschnitt 19](#19-github-pages-mit-supabase).
@@ -673,7 +674,8 @@ Nach `npm run build` wird `dist/mannschaftskasse.html` über Claude Code an dies
 | Datei | Inhalt |
 |---|---|
 | `src/` | Quellcode: HTML-Gerüst, SCSS, JavaScript-Module |
-| `assets/pages/` | UHC-Wappen (`uhc-logo.png`) und Favicon für die Pages-Variante |
+| `assets/pages/` | Pages-Variante: UHC-Wappen, Favicon, App-Symbole, `manifest.webmanifest` |
+| `src/js/app/install.js` | Hinweis bzw. Knopf „Als App aufs Handy legen“ |
 | `build.mjs` | Build-Skript |
 | `package.json` | Abhängigkeiten und Befehle (`build`, `watch`, `test`) |
 | `tests/`, `playwright.config.js` | Unit- und Browser-Tests |
@@ -709,6 +711,19 @@ Die Pages-Variante ist eine normale Webseite. Daten, Anmeldung und Belege liegen
    Dieser Schlüssel ist dafür gedacht, in der Webseite zu stehen. Geschützt werden die Daten durch Anmeldung und Zugriffsregeln, nicht durch den Schlüssel. Den *secret/service_role key* niemals eintragen.
 4. **Veröffentlichen:** Committen und auf `main` pushen. Der Workflow `pages.yml` baut die Seite und stellt sie auf GitHub Pages (Settings → Pages → Source: *GitHub Actions*).
 5. **Erste Anmeldung:** Seite öffnen, mit dem Kassenwart-Konto anmelden. Danach führt die App wie gewohnt durch die Einrichtung der Kasse.
+
+### Als App aufs Handy
+
+Die Pages-Variante lässt sich wie eine App auf den Startbildschirm legen. Sie öffnet dann im Vollbild ohne Browserleiste, mit dem UHC-Wappen als Symbol und dem Namen „Prinzen-Kasse“.
+
+| Gerät | So geht's |
+|---|---|
+| **iPhone / iPad** | Seite in **Safari** öffnen → unten **Teilen** (Quadrat mit Pfeil) → **Zum Home-Bildschirm** → **Hinzufügen** |
+| **Android** | Seite in **Chrome** öffnen → unten auf der Seite **„Als App aufs Handy legen“** tippen, oder Menü ⋮ → **App installieren** / **Zum Startbildschirm hinzufügen** |
+
+Unten auf der Seite steht ein passender Hinweis bzw. Knopf; in der installierten App verschwindet er. Nach dem Installieren meldet man sich in der App **einmal neu an**, weil sie (vor allem auf dem iPhone) ihre Anmeldung getrennt vom Browser speichert. Neue Versionen kommen automatisch: Die App lädt beim Öffnen immer die aktuelle Seite; offline funktioniert sie nicht, weil die Kassendaten von Supabase kommen.
+
+Die App-Symbole entstehen aus dem großen Wappen: `icon-192.png` und `icon-512.png` (rund, transparent), `icon-maskable-512.png` (Android, Wappen auf Bordeaux im sicheren Bereich) und `apple-touch-icon.png` (iPhone, Bordeaux-Grund, weil iOS Transparenz schwarz füllt).
 
 ### Wie die Daten geschützt sind
 
