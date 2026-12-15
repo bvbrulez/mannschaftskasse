@@ -133,3 +133,10 @@ test("Prinz: liest, sieht keine privaten Daten, kann nichts ändern", async ({ p
   await expect(page.locator("#view")).not.toContainText("0171");
   await expect(page.locator("#fab")).toBeHidden();
 });
+
+test("Einstellungen speichern: Meldung ohne Zusatztext", async ({ page, start }) => {
+  await start({ email: "kasse@example.de", role: "kassenwart", view: "einstellungen" });
+  await page.locator("#setTeam").fill("Wesselbleker Prinzen");
+  await page.getByRole("button", { name: "Speichern" }).click();
+  await expect(page.locator("#toast")).toHaveText("Einstellungen gespeichert");
+});
