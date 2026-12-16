@@ -25,7 +25,7 @@ jobs:
             if [ "$code" = 200 ]; then echo "Supabase antwortet (HTTP $code)"; exit 0; fi
             echo "Versuch $i: HTTP $code"; sleep 60
           done
-          echo "::error::Supabase antwortet nicht. Ist das Projekt pausiert? Im Supabase-Dashboard wiederherstellen. Fehlt die Funktion keepalive, supabase/schema.sql erneut ausführen."
+          echo "::error::Supabase antwortet nicht. Ist das Projekt pausiert? Im Supabase-Dashboard wiederherstellen. Fehlt die Funktion keepalive, die Migrationen in supabase/migrations erneut ausführen."
           exit 1
       # GitHub schaltet Zeitpläne in öffentlichen Repositories nach 60 Tagen ohne Commit ab.
       # Erneutes Aktivieren setzt diese Frist zurück.

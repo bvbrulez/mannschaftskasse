@@ -595,12 +595,18 @@ src/
     └── dialogs/               transaction-form, receipts, member-form, member-detail, reminder, import
 
 supabase/
-└── schema.sql                 Tabellen, Zugriffsregeln und Beleg-Speicher für Supabase
+├── migrations/                Datenbank der Pages-Variante, in Reihenfolge ausführen
+│   ├── 20261214000000_grundschema.sql            Tabellen, Zugriffsregeln, Beleg-Speicher
+│   └── 20261216000000_protokoll_und_regeln.sql   Änderungsprotokoll, Zeitstempel, Regeln überarbeitet
+└── konten.sql                 Rollen der beiden Konten (Kassenwart-Adresse vor dem Ausführen eintragen)
 config/
 └── supabase.json              Supabase-Adresse und öffentlicher Schlüssel (für die Pages-Variante)
 
 tests/
 ├── unit/                      Node-Tests: Parser, Beträge, Quartale, Beitragsverlauf, Salden
+├── db/                        Zugriffsregeln der Supabase-Datenbank, in PGlite (Postgres in Node, ohne Docker)
+│   ├── supabase-stub.sql      Nachbau von Rollen, auth und storage aus Supabase
+│   └── rules.test.mjs         Wer was lesen und schreiben darf, Protokoll, Zeitstempel
 ├── e2e/                       Browser-Tests (Playwright) auf Handy- und Desktop-Breite
 │   ├── mock.js                Ersatz für den claude.ai-Speicher, mit denselben Zugriffsregeln
 │   ├── pages.spec.js          Pages-Variante gegen einen nachgebildeten Supabase-Server
@@ -619,10 +625,11 @@ npm run build:pages  # Pages-Variante:    dist-pages/index.html
 npm run watch        # claude.ai-Variante bei jeder Änderung neu bauen
 npm test             # beide Varianten bauen, dann alle Unit- und Browser-Tests
 npm run test:unit    # nur die schnellen Node-Tests
+npm run test:db      # nur die Zugriffsregeln der Supabase-Datenbank
 npm run test:e2e     # nur die Browser-Tests (braucht Google Chrome)
 ```
 
-Die Browser-Tests prüfen alle Ansichten für Kassenwart und Prinz, Buchungen erfassen und löschen mit Rückgängig, Beitragsänderungen nur für die Zukunft, den Datenschutz bei Mitgliedern und den Import von Sparkassen- und PayPal-Auszügen. Für die Pages-Variante prüfen sie Anmeldung mit Passwort (auch falsches Passwort), Konto ohne Rolle, Passwortwechsel, Lesen und Schreiben über Supabase und dass Prinzen keine privaten Daten bekommen. Auf GitHub laufen alle Tests bei jedem Push automatisch (`.github/workflows/test.yml`).
+Die Browser-Tests prüfen alle Ansichten für Kassenwart und Prinz, Buchungen erfassen und löschen mit Rückgängig, Beitragsänderungen nur für die Zukunft, den Datenschutz bei Mitgliedern und den Import von Sparkassen- und PayPal-Auszügen. Für die Pages-Variante prüfen sie Anmeldung mit Passwort (auch falsches Passwort), Konto ohne Rolle, Passwortwechsel, Lesen und Schreiben über Supabase und dass Prinzen keine privaten Daten bekommen. Die Datenbank-Tests spielen alle Migrationen zweimal in ein echtes Postgres (PGlite) ein und prüfen dort die Regeln für Anonyme, Fremde, Prinz und Kassenwart, das Änderungsprotokoll und die Zeitstempel. Supabase selbst ist dabei nachgebaut (`tests/db/supabase-stub.sql`); Anmeldung, Realtime und der echte Speicherdienst sind nicht Teil dieser Tests. Auf GitHub laufen alle Tests bei jedem Push automatisch (`.github/workflows/test.yml`).
 
 `dist/` und `dist-pages/` sind nicht im Repository; die Dateien entstehen beim Bauen.
 
@@ -680,7 +687,7 @@ Nach `npm run build` wird `dist/mannschaftskasse.html` über Claude Code an dies
 | `package.json` | Abhängigkeiten und Befehle (`build`, `watch`, `test`) |
 | `tests/`, `playwright.config.js` | Unit- und Browser-Tests |
 | `.github/workflows/test.yml` | Tests bei jedem Push auf GitHub |
-| `supabase/schema.sql` | Datenbank für die Pages-Variante |
+| `supabase/migrations/`, `supabase/konten.sql` | Datenbank für die Pages-Variante |
 | `config/supabase.json` | Supabase-Adresse und öffentlicher Schlüssel |
 | `.github/workflows/pages.yml` | Veröffentlicht die Pages-Variante bei jedem Push auf `main` |
 | `.github/workflows/keepalive.yml` | Hält das Supabase-Projekt wach (Montag und Donnerstag) |
@@ -698,8 +705,9 @@ Die Pages-Variante ist eine normale Webseite. Daten, Anmeldung und Belege liegen
 
 ### Einmalige Einrichtung
 
-1. **Datenbank anlegen:** Im Supabase-Dashboard **SQL Editor → New query**, den Inhalt von `supabase/schema.sql` einfügen, in den letzten Zeilen `KASSENWART-EMAIL` durch die E-Mail-Adresse des Kassenwarts ersetzen, **Run**.
-   Das legt die Tabellen `roles` und `docs`, die Zugriffsregeln, die Live-Aktualisierung und den nicht öffentlichen Beleg-Speicher `belege` an und ordnet den beiden Konten ihre Rolle zu. Die Kassenwart-Adresse steht bewusst nicht im Repository, weil es öffentlich ist. Einen Wechsel des Kassenwarts beschreibt der Kommentar am Ende von `schema.sql`.
+1. **Datenbank anlegen:** Im Supabase-Dashboard **SQL Editor → New query**. Nacheinander jede Datei aus `supabase/migrations/` einfügen und mit **Run** ausführen, in der Reihenfolge der Dateinamen. Zum Schluss `supabase/konten.sql`: dort `KASSENWART-EMAIL` durch die E-Mail-Adresse des Kassenwarts ersetzen, **Run**.
+   Das legt die Tabellen `roles`, `docs` und `docs_history` an, außerdem die Zugriffsregeln, die Live-Aktualisierung und den nicht öffentlichen Beleg-Speicher `belege`, und ordnet den beiden Konten ihre Rolle zu. Die Kassenwart-Adresse steht bewusst nicht im Repository, weil es öffentlich ist. Einen Wechsel des Kassenwarts beschreibt der Kommentar am Ende von `konten.sql`.
+   Alle Dateien lassen sich gefahrlos erneut ausführen. **Neue Migration** (später hinzugekommene Datei): nur diese eine Datei im SQL Editor ausführen, dann ist die Datenbank auf dem Stand des Repositorys. Welche Migrationen schon drin sind, verrät der Kopfkommentar jeder Datei: was dort als „Neu“ steht, ist in der Datenbank zu sehen (z. B. die Tabelle `docs_history`).
 2. **Konten anlegen:** **Authentication → Users → Add user → Create new user**, jeweils mit **Auto Confirm User**:
    - die E-Mail-Adresse des Kassenwarts mit einem eigenen, starken Passwort
    - `reader@uhc-prinzen.de` mit dem gemeinsamen Lesepasswort
@@ -734,7 +742,20 @@ Die App-Symbole entstehen aus dem großen Wappen: `icon-192.png` und `icon-512.p
 | `reader@uhc-prinzen.de` (Prinz) | alles lesen außer Geburtsjahr und Telefonnummern (`private`), Belege ansehen; nichts ändern |
 | Kassenwart-Konto | alles lesen und ändern, Belege hochladen, eigenes Passwort ändern |
 
-Diese Regeln gelten in der Datenbank selbst (Row Level Security) und für den Beleg-Speicher. Auch wer die Seite umgeht und Supabase direkt anfragt, bekommt nicht mehr. Belege werden über Links angezeigt, die eine Stunde gültig sind.
+Diese Regeln gelten in der Datenbank selbst (Row Level Security) und für den Beleg-Speicher. Auch wer die Seite umgeht und Supabase direkt anfragt, bekommt nicht mehr. Belege werden über Links angezeigt, die eine Stunde gültig sind. `npm run test:db` prüft die Regeln bei jedem Push.
+
+### Änderungsprotokoll
+
+Jede Änderung an den Kassendaten (Buchung, Mitglied, Einstellungen, private Angaben) landet automatisch in der Tabelle `docs_history`: Zeitpunkt, Art (`insert`, `update`, `delete`), alter und neuer Stand und das Konto, das geändert hat. Das schreibt die Datenbank selbst. Die App muss nichts dafür tun und kann es nicht umgehen; niemand kann Einträge von Hand anlegen, ändern oder löschen. Lesen darf nur der Kassenwart.
+
+So lässt sich nachvollziehen, wer wann was geändert hat, und ein versehentlich gelöschter Stand zwischen zwei Sicherungen wiederfinden. Ansehen im Supabase-Dashboard unter **Table Editor → docs_history** oder im SQL Editor, z. B. alle Änderungen an einer Buchung:
+
+```sql
+select at, op, actor_email, old_data, new_data from public.docs_history
+where collection = 'tx' and doc_id = '<id>' order by at;
+```
+
+Auch den Zeitstempel `updated_at` setzt die Datenbank, nicht mehr die Uhr des Geräts.
 
 **Zum Lesekonto:** Alle Prinzen teilen sich ein Passwort, und die Seite ist öffentlich erreichbar. Wer die Zugangsdaten kennt oder errät, sieht die ganze Kasse (außer Geburtsjahr und Telefon). Ein langes Passwort schützt deutlich besser als ein kurzes. Außerdem kann jedes angemeldete Konto bei Supabase sein eigenes Passwort ändern; ändert jemand das Lesepasswort, setzt der Kassenwart es unter **Authentication → Users** zurück. Wenn das Lesepasswort an jemanden gelangt ist, der es nicht haben soll: dort ändern und neu verteilen.
 
@@ -757,7 +778,7 @@ Kostenlose Supabase-Projekte **pausieren nach etwa einer Woche ohne Anfragen**; 
 
 GitHub schaltet Zeitpläne in öffentlichen Repositories nach 60 Tagen ohne Commit ab. Der Workflow aktiviert deshalb bei jedem Lauf sich selbst und die Sicherung neu; das setzt die Frist zurück.
 
-**Einrichtung:** Die Funktion `keepalive` steht in `supabase/schema.sql`. Wer das Schema vor ihrer Einführung angelegt hat, führt im SQL Editor einmal aus:
+**Einrichtung:** Die Funktion `keepalive` steht in den Migrationen (`supabase/migrations/`). Wer das Schema vor ihrer Einführung angelegt hat, führt im SQL Editor einmal aus:
 
 ```sql
 create or replace function public.keepalive() returns integer language sql stable as $$ select 1 $$;
@@ -766,7 +787,7 @@ grant execute on function public.keepalive() to anon, authenticated;
 
 ### Sicherung (`backup.yml`)
 
-Jeden **Sonntag** sichert der Workflow alle Dokumente (Einstellungen, Mitglieder, private Daten, Buchungen), die Rollen und alle Belege. Die Sicherung wird mit AES-256 **verschlüsselt** und als Anhang des Laufs **90 Tage** aufbewahrt. Verschlüsselt wird, weil Anhänge in einem öffentlichen Repository für jeden angemeldeten GitHub-Nutzer herunterladbar sind. Im Protokoll stehen nur Anzahlen, keine Daten.
+Jeden **Sonntag** sichert der Workflow alle Dokumente (Einstellungen, Mitglieder, private Daten, Buchungen), die Rollen, das Änderungsprotokoll und alle Belege. **Nicht** gesichert werden die Anmeldekonten selbst (E-Mail und Passwort liegen in Supabase Auth). Nach einer Wiederherstellung in ein neues Projekt legt man die beiden Konten wie in [Abschnitt 19](#19-github-pages-mit-supabase) neu an. Die Sicherung wird mit AES-256 **verschlüsselt** und als Anhang des Laufs **90 Tage** aufbewahrt. Verschlüsselt wird, weil Anhänge in einem öffentlichen Repository für jeden angemeldeten GitHub-Nutzer herunterladbar sind. Im Protokoll stehen nur Anzahlen, keine Daten.
 
 **Einrichtung:** Zwei Secrets unter **Settings → Secrets and variables → Actions → New repository secret** anlegen:
 
@@ -792,7 +813,7 @@ Danach einmal **Actions → Sicherung → Run workflow** starten und prüfen, da
    scripts/sicherung-entschluesseln.sh kasse-JJJJ-MM-TT.tar.gz.enc wiederherstellung
    ```
    Im Ordner `wiederherstellung/sicherung/` liegen `kasse.json` (alle Daten, lesbar) und `belege/`.
-3. Zurückspielen in Supabase (überschreibt Einträge mit gleicher ID, löscht nichts):
+3. Zurückspielen in Supabase (überschreibt Einträge mit gleicher ID, löscht nichts). Das Änderungsprotokoll wird nur übernommen, wenn es im Ziel noch leer ist, sonst stünde alles doppelt darin; es bleibt in `kasse.json` lesbar. Die Zeitstempel `updated_at` bleiben wie gesichert.
    ```bash
    SUPABASE_SECRET_KEY=sb_secret_… node scripts/supabase-backup.mjs restore wiederherstellung/sicherung --ja
    ```

@@ -1,7 +1,7 @@
 // Speicher-Anbindung für die Version auf GitHub Pages: Supabase (Datenbank, Anmeldung mit E-Mail und Passwort, Dateispeicher).
 // Bildet dieselbe Schnittstelle nach wie der Speicher von claude.ai (doc/collection, onSnapshot,
 // set/update/delete), damit der übrige Code für beide Versionen gleich bleibt.
-// Wer was darf, entscheiden die Regeln in der Datenbank (supabase/schema.sql), nicht diese Datei.
+// Wer was darf, entscheiden die Regeln in der Datenbank (supabase/migrations), nicht diese Datei.
 import { createClient } from "@supabase/supabase-js";
 import { h } from "../ui/dom.js";
 
@@ -63,7 +63,7 @@ function makeDb(sb) {
     const [name, id] = path.split("/");
     const c = () => col(name);
     const write = async (data) => {
-      const { error } = await sb.from("docs").upsert({ collection: name, id, data, updated_at: new Date().toISOString() });
+      const { error } = await sb.from("docs").upsert({ collection: name, id, data }) // updated_at setzt die Datenbank;
       if (error) throw mapErr(error);
       c().rows.set(id, clone(data)); emit(c());
     };

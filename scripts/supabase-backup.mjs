@@ -1,4 +1,4 @@
-// Sicherung und Wiederherstellung der Supabase-Kasse (Tabellen docs und roles, Belege im Bucket "belege").
+// Sicherung und Wiederherstellung der Supabase-Kasse (Tabellen docs, roles und docs_history, Belege im Bucket "belege").
 //
 //   node scripts/supabase-backup.mjs backup  <ordner>          Daten nach <ordner>/kasse.json, Belege nach <ordner>/belege/
 //   node scripts/supabase-backup.mjs restore <ordner> --ja     Sicherung zurückspielen (überschreibt gleichnamige Einträge)
@@ -49,10 +49,12 @@ function client({ url, key }, fetchImpl = fetch) {
   };
 }
 
+const ORDER = { docs: "collection,id", roles: "email", docs_history: "id" };
+
 async function readTable(req, table, select) {
   const out = [];
   for (let from = 0; ; from += PAGE) {
-    const rows = await (await req(`/rest/v1/${table}?select=${select}&order=${table === "docs" ? "collection,id" : "email"}&offset=${from}&limit=${PAGE}`)).json();
+    const rows = await (await req(`/rest/v1/${table}?select=${select}&order=${ORDER[table]}&offset=${from}&limit=${PAGE}`)).json();
     out.push(...rows);
     if (rows.length < PAGE) return out;
   }
@@ -72,6 +74,7 @@ export async function backup(dir, cfg = config(), fetchImpl = fetch) {
   const req = client(cfg, fetchImpl);
   const docs = await readTable(req, "docs", "collection,id,data,updated_at");
   const roles = await readTable(req, "roles", "email,role");
+  const history = await readTable(req, "docs_history", "*");
   const files = await listFiles(req);
   fs.mkdirSync(path.join(dir, "belege"), { recursive: true });
   for (const f of files) {
@@ -80,8 +83,8 @@ export async function backup(dir, cfg = config(), fetchImpl = fetch) {
   }
   const counts = {};
   for (const d of docs) counts[d.collection] = (counts[d.collection] || 0) + 1;
-  fs.writeFileSync(path.join(dir, "kasse.json"), JSON.stringify({ created: new Date().toISOString(), source: cfg.url, counts, docs, roles, files }, null, 1));
-  return { counts, roles: roles.length, files: files.length };
+  fs.writeFileSync(path.join(dir, "kasse.json"), JSON.stringify({ created: new Date().toISOString(), source: cfg.url, counts, docs, roles, history, files }, null, 1));
+  return { counts, roles: roles.length, history: history.length, files: files.length };
 }
 
 export async function restore(dir, cfg = config(), fetchImpl = fetch) {
@@ -89,13 +92,19 @@ export async function restore(dir, cfg = config(), fetchImpl = fetch) {
   const b = JSON.parse(fs.readFileSync(path.join(dir, "kasse.json"), "utf8"));
   const upsert = (table, rows) => rows.length && req(`/rest/v1/${table}`, { method: "POST",
     headers: { "Content-Type": "application/json", Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rows) });
+  // Protokoll nur in ein leeres Protokoll übernehmen (sonst doppelte Einträge), und vor den Dokumenten,
+  // deren Zurückspielen selbst neue Einträge erzeugt. Neue IDs vergibt die Datenbank.
+  const history = b.history || [];
+  const historyEmpty = !(await (await req(`/rest/v1/docs_history?select=id&limit=1`)).json()).length;
+  if (historyEmpty) for (let i = 0; i < history.length; i += 500)
+    await upsert("docs_history", history.slice(i, i + 500).map(({ id, ...r }) => r));
   for (let i = 0; i < b.docs.length; i += 500) await upsert("docs", b.docs.slice(i, i + 500));
   await upsert("roles", b.roles);
   for (const f of b.files) {
     const buf = fs.readFileSync(path.join(dir, "belege", f.name));
     await req(`/storage/v1/object/${BUCKET}/${encodeURIComponent(f.name)}`, { method: "POST", headers: { "Content-Type": f.type, "x-upsert": "true" }, body: buf });
   }
-  return { docs: b.docs.length, roles: b.roles.length, files: b.files.length };
+  return { docs: b.docs.length, roles: b.roles.length, history: historyEmpty ? history.length : 0, historySkipped: !historyEmpty && history.length > 0, files: b.files.length };
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {
@@ -103,11 +112,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   try {
     if (cmd === "backup" && dir) {
       const r = await backup(dir);
-      console.log(`Gesichert: ${Object.entries(r.counts).map(([k, v]) => `${k} ${v}`).join(", ") || "keine Dokumente"}, Rollen ${r.roles}, Belege ${r.files}`);
+      console.log(`Gesichert: ${Object.entries(r.counts).map(([k, v]) => `${k} ${v}`).join(", ") || "keine Dokumente"}, Rollen ${r.roles}, Protokoll ${r.history}, Belege ${r.files}`);
     } else if (cmd === "restore" && dir) {
       if (!process.argv.includes("--ja")) { console.error("Zum Zurückspielen --ja anhängen. Gleichnamige Einträge in Supabase werden überschrieben."); process.exit(2); }
       const r = await restore(dir);
-      console.log(`Zurückgespielt: ${r.docs} Dokumente, ${r.roles} Rollen, ${r.files} Belege`);
+      console.log(`Zurückgespielt: ${r.docs} Dokumente, ${r.roles} Rollen, ${r.history} Protokolleinträge, ${r.files} Belege`);
+      if (r.historySkipped) console.log("Protokoll nicht übernommen: Das Ziel hat schon eigene Einträge. Es steht weiter in kasse.json.");
     } else { console.error("Aufruf: node scripts/supabase-backup.mjs backup|restore <ordner> [--ja]"); process.exit(2); }
   } catch (e) { console.error("Fehler: " + e.message); process.exit(1); }
 }

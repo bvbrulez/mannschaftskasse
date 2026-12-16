@@ -17,6 +17,8 @@ jobs:
       - run: npm run build
       - run: npm run build:pages
       - run: npm run test:unit
+      - name: Zugriffsregeln der Datenbank prüfen
+        run: npm run test:db
       - name: Verschlüsselung der Sicherung prüfen
         run: |
           mkdir -p /tmp/s/sicherung && echo '{"probe":1}' > /tmp/s/sicherung/kasse.json

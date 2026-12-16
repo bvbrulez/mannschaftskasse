@@ -1,7 +1,6 @@
--- Mannschaftskasse Wesselbleker Prinzen: Datenbank für die GitHub-Pages-Version
+-- Mannschaftskasse Wesselbleker Prinzen: Grundschema (Stand 14.12.2026)
 --
--- Einmal im Supabase-Dashboard ausführen: SQL Editor → New query → diesen Inhalt einfügen →
--- in den letzten Zeilen KASSENWART-EMAIL ersetzen → Run.
+-- Teil 1 der Datenbank für die GitHub-Pages-Version. Reihenfolge und Einrichtung: README.md, Abschnitt 19.
 -- Das Skript lässt sich gefahrlos erneut ausführen; vorhandene Daten bleiben erhalten.
 --
 -- Aufbau
@@ -84,16 +83,3 @@ create policy belege_insert on storage.objects for insert to authenticated
   with check (bucket_id = 'belege' and public.my_role() = 'kassenwart');
 create policy belege_delete on storage.objects for delete to authenticated
   using (bucket_id = 'belege' and public.my_role() = 'kassenwart');
-
--- Die beiden Konten und ihre Rollen. Die Konten selbst legst du unter
--- Authentication → Users → Add user → Create new user an (mit „Auto Confirm User“).
--- VOR DEM AUSFÜHREN: KASSENWART-EMAIL durch die E-Mail-Adresse des Kassenwarts ersetzen
--- (klein geschrieben). Bleibt der Platzhalter stehen, bricht das Skript ab und ändert nichts.
-insert into public.roles (email, role) values
-  ('KASSENWART-EMAIL', 'kassenwart'),
-  ('reader@uhc-prinzen.de', 'prinz')
-on conflict (email) do update set role = excluded.role;
-
--- Kassenwart später wechseln (alte Adresse entfernen, neue eintragen):
---   delete from public.roles where role = 'kassenwart';
---   insert into public.roles (email, role) values ('neue@adresse.de', 'kassenwart');
