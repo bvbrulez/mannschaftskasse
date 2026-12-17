@@ -168,7 +168,9 @@ Alle Formulare und Details öffnen sich als Blatt, das von unten hereinfährt (a
 Die Startseite zeigt die Lage der Kasse auf einen Blick.
 
 **Kassenstand**
-Summe aus Bankkonto und PayPal in großer Schrift. Darunter ein Balken mit der Aufteilung und die beiden Einzelstände.
+Summe aus Bankkonto und PayPal in großer Schrift. Darunter:
+- **Verlauf** als Linie: Kassenstand am Start und am Ende jedes Monats bis heute; der goldene Punkt ist der heutige Stand. Die Zeile darunter nennt die Veränderung seit dem Start („Seit 01.01.2027: −90,00 €“). Mit dem Finger oder der Maus über die Linie fahren (oder sie antippen und die Pfeiltasten nutzen) zeigt Monat und Stand („Ende Januar 2027 · 1.230,00 €“). Die Höhe ist so gewählt, dass kleine Schwankungen klein aussehen: Die sichtbare Spanne umfasst mindestens ein Viertel des Höchststands. Die Linie erscheint ab dem Ende des ersten Monats.
+- **Aufteilung** als dünner geteilter Balken (weiß Bankkonto, gold PayPal), die Anteile stehen in Prozent an den Kontonamen, darunter die beiden Einzelstände.
 
 **Aktuelles Quartal**
 - Einnahmen, Ausgaben und Saldo des laufenden Quartals (vor dem Start: des ersten Quartals)

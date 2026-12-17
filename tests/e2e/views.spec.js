@@ -72,3 +72,19 @@ test("Übersicht: kurze Schuldnerliste ohne Aufklappen", async ({ page, openApp 
   await expect(page.locator("#debtors .item")).toHaveCount(3);
   await expect(page.locator("#debtorsMore")).toHaveCount(0);
 });
+
+test("Übersicht: Verlauf des Kassenstands mit Zeiger und Tastatur, Anteile der Konten", async ({ page, openApp }) => {
+  await openApp();
+  // Start 1.200 €, Januar +30 €, Februar −120 € → heute 1.110 €
+  await expect(page.locator("#trendCap")).toHaveText("Seit 01.01.2027: −90,00 €");
+  const box = await page.locator("#trend").boundingBox();
+  await page.mouse.move(box.x + box.width * 0.2, box.y + box.height / 2);   // zweiter von sechs Punkten
+  await expect(page.locator("#trendCap")).toHaveText("Ende Januar 2027 · 1.230,00 €");
+  await page.mouse.move(box.x + box.width / 2, box.y - 60);
+  await expect(page.locator("#trendCap")).toHaveText("Seit 01.01.2027: −90,00 €");
+  await page.locator("#trend").focus();
+  await page.keyboard.press("ArrowLeft");
+  await expect(page.locator("#trendCap")).toHaveText("Ende April 2027 · 1.110,00 €");
+  await expect(page.locator("#split")).toHaveAttribute("aria-label", /^Aufteilung: Bankkonto 910,00\s€ \(82 %\), PayPal 200,00\s€ \(18 %\)$/);
+  await expect(page.locator(".acct", { hasText: "PayPal" })).toContainText("18 %");
+});

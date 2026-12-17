@@ -1,8 +1,8 @@
 // Ansicht Übersicht
 import { go, render } from "../app/router.js";
 import { balances, feeFor, feeHistory, focusQuarter, isDue, openByMember, openDues, quarters, sumOf } from "../core/calc.js";
-import { CAT_OUT } from "../core/constants.js";
-import { fmt, fmtDate, qLabel, qOf, qStartISO } from "../core/format.js";
+import { CAT_OUT, MONTHS } from "../core/constants.js";
+import { fmt, fmtDate, qLabel, qOf, qStartISO, todayISO } from "../core/format.js";
 import { avInit } from "../core/names.js";
 import { S, missingRc } from "../core/state.js";
 import { openReminder } from "../dialogs/reminder.js";
@@ -11,15 +11,67 @@ import { h, icon } from "../ui/dom.js";
 
 /* ---------- Übersicht ---------- */
 const SHORT = 5; // so viele Schuldner zeigt die Übersicht zugeklappt (bei genau einem mehr alle)
+const sum2 = b => b.bank + b.paypal;
+const pct = (v, all) => `${Math.round(v / all * 100)} %`;
+
+/** Kassenstand am Start und am Ende jedes Monats bis heute (letzter Punkt: heute). */
+export function trendPoints() {
+  const st = qStartISO(S.settings.startQuarter || "2027-Q1"), today = todayISO();
+  if (today < st) return [];
+  const pts = [{ label: `Start ${fmtDate(st)}`, v: sum2(balances(st)) }];
+  let [y, m] = st.split("-").map(Number);
+  for (let i = 0; i < 240; i++) {
+    const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1, next = `${ny}-${String(nm).padStart(2, "0")}-01`;
+    if (next > today) { pts.push({ label: `Heute, ${fmtDate(today)}`, v: sum2(balances()) }); break; }
+    pts.push({ label: `Ende ${MONTHS[m - 1]} ${y}`, v: sum2(balances(next)) });
+    y = ny; m = nm;
+  }
+  return pts;
+}
+
+/* Verlauf des Kassenstands als Linie: zurückhaltend weiß, aktueller Punkt gold.
+   Zeiger oder Pfeiltasten wählen einen Punkt; die Zeile darunter nennt Monat und Stand. */
+function trend() {
+  const pts = trendPoints();
+  if (pts.length < 2) return null;
+  const W = 300, H = 56, pad = 6, vs = pts.map(p => p.v);
+  // Sichtbare Spanne mindestens ein Viertel des Höchststands: kleine Schwankungen sollen klein aussehen
+  const hi = Math.max(...vs), lo = Math.min(Math.min(...vs), hi - Math.max(hi - Math.min(...vs), Math.abs(hi) * 0.25)), span = hi - lo || 1;
+  const X = i => (i / (pts.length - 1)) * W, Y = v => pad + (1 - (v - lo) / span) * (H - 2 * pad);
+  const line = pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(" ");
+  const NS = "http://www.w3.org/2000/svg", el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", "aria-hidden": "true" });
+  svg.append(el("path", { d: `${line} L${W},${H} L0,${H} Z`, class: "area" }), el("path", { d: line, class: "line", "vector-effect": "non-scaling-stroke" }));
+  const at = i => ({ left: `${(X(i) / W * 100).toFixed(2)}%`, top: `${(Y(pts[i].v) / H * 100).toFixed(2)}%` });
+  const place = (n, i) => Object.assign(n.style, at(i));
+  const now = h("span", { class: "dot now" }), cur = h("span", { class: "dot cur", hidden: true });
+  place(now, pts.length - 1);
+  const first = pts[0], last = pts[pts.length - 1], delta = last.v - first.v;
+  const summary = `${first.label.replace("Start ", "Seit ")}: ${delta > 0 ? "+" : ""}${fmt(delta)}`;
+  const cap = h("div", { class: "trend-cap", id: "trendCap", "aria-live": "polite" }, summary);
+  let sel = null;
+  const show = i => { sel = i; if (i == null) { cur.hidden = true; cap.textContent = summary; return; } cur.hidden = false; place(cur, i); cap.textContent = `${pts[i].label} · ${fmt(pts[i].v)}`; };
+  const pick = e => { const r = box.getBoundingClientRect(); show(Math.max(0, Math.min(pts.length - 1, Math.round((e.clientX - r.left) / r.width * (pts.length - 1))))); };
+  const box = h("div", { class: "trend", id: "trend", tabindex: "0", role: "img",
+    "aria-label": `Verlauf des Kassenstands, ${pts.length} Punkte, von ${fmt(first.v)} auf ${fmt(last.v)}. Pfeiltasten zeigen einzelne Monate.`,
+    onpointermove: pick, onpointerdown: pick, onpointerleave: () => show(null), onblur: () => show(null),
+    onkeydown: e => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; e.preventDefault(); const i = sel ?? pts.length - 1; show(Math.max(0, Math.min(pts.length - 1, i + (e.key === "ArrowLeft" ? -1 : 1)))); } },
+    svg, now, cur);
+  return h("div", { class: "trend-wrap" }, box, cap);
+}
 export function viewOverview() {
   const b = balances(), total = b.bank + b.paypal;
   const pos = Math.max(0, b.bank) + Math.max(0, b.paypal) || 1;
   const hero = h("section", { class: "hero", "aria-label": "Kassenstand" },
     h("div", null, h("div", { class: "lbl" }, "Kassenstand"), h("div", { class: "big amt" }, fmt(total))),
-    h("div", { class: "split", "aria-hidden": "true" }, h("span", { class: "b", style: `width:${(Math.max(0, b.bank) / pos * 100).toFixed(1)}%` }), h("span", { class: "p", style: `width:${(Math.max(0, b.paypal) / pos * 100).toFixed(1)}%` })),
+    trend(),
+    // Aufteilung auf die Konten: dünner geteilter Balken, Anteile stehen an den Kontonamen
+    h("div", { class: "split", role: "img", id: "split", title: `Bankkonto ${pct(Math.max(0, b.bank), pos)} · PayPal ${pct(Math.max(0, b.paypal), pos)}`,
+      "aria-label": `Aufteilung: Bankkonto ${fmt(b.bank)} (${pct(Math.max(0, b.bank), pos)}), PayPal ${fmt(b.paypal)} (${pct(Math.max(0, b.paypal), pos)})` },
+      b.bank > 0 ? h("span", { class: "b", style: `flex-grow:${b.bank}` }) : null, b.paypal > 0 ? h("span", { class: "p", style: `flex-grow:${b.paypal}` }) : null),
     h("div", { class: "accts" },
-      h("div", { class: "acct", style: "--dot:var(--turf-ink)" }, h("span", null, "Bankkonto"), h("b", { class: "amt" }, fmt(b.bank))),
-      h("div", { class: "acct", style: "--dot:var(--ball)" }, h("span", null, "PayPal"), h("b", { class: "amt" }, fmt(b.paypal)))));
+      h("div", { class: "acct", style: "--dot:var(--turf-ink)" }, h("span", null, "Bankkonto", h("i", null, pct(Math.max(0, b.bank), pos))), h("b", { class: "amt" }, fmt(b.bank))),
+      h("div", { class: "acct", style: "--dot:var(--ball)" }, h("span", null, "PayPal", h("i", null, pct(Math.max(0, b.paypal), pos))), h("b", { class: "amt" }, fmt(b.paypal)))));
 
   const fq = focusQuarter();
   const inQ = sumOf("in", t => qOf(t.date) === fq), outQ = sumOf("out", t => qOf(t.date) === fq);
