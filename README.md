@@ -218,14 +218,16 @@ Ist der Beitrag schon bezahlt, zeigt ein Tippen stattdessen die zugehörigen Zah
 Die vollständige Liste aller Buchungen, neueste zuerst, gruppiert nach Monat mit dem Monatssaldo.
 
 ### Filter
+Die Filter stehen als runde Chips in einer Zeile über der Liste. Jeder Chip zeigt die aktuelle Wahl („Alle Quartale“, „Platzmiete“ …); ein Tipp öffnet die Auswahl. Aktive Filter sind bordeauxrot hervorgehoben, daneben erscheint **Zurücksetzen**. Auf dem Handy lässt sich die Zeile seitlich wischen, der rechte Rand blendet aus.
+
 | Filter | Auswahl |
 |---|---|
 | Quartal | Alle Quartale oder ein bestimmtes |
-| Kategorie | Alle Einnahme- und Ausgabekategorien sowie „Umbuchung“ |
-| Konto | Beide, Bankkonto, PayPal (eine Umbuchung erscheint bei beiden Konten) |
-| Beleg | Alle, Mit Beleg, Ohne Beleg (nur Ausgaben) |
+| Kategorie | Alle Kategorien, jede Einnahme- und Ausgabekategorie sowie „Umbuchung“ |
+| Konto | Beide Konten, Bankkonto, PayPal (eine Umbuchung erscheint bei beiden Konten) |
+| Beleg | Mit und ohne Beleg, Mit Beleg, Ohne Beleg (nur Ausgaben) |
 
-Über der Liste stehen die Summen der Einnahmen und Ausgaben für die aktuelle Auswahl.
+Darunter steht in einer Zeile, wie viele Buchungen die Auswahl hat und wie viel davon Einnahmen und Ausgaben sind („2 Buchungen · Einnahmen 30,00 € · Ausgaben 120,00 €“).
 
 ### Darstellung einer Buchung
 - Symbol: Pfeil nach unten (Einnahme, grün), Pfeil nach oben (Ausgabe), Doppelpfeil (Umbuchung)

@@ -48,3 +48,24 @@ test("Gelöschte Buchung: Belege werden erst nach Ablauf entfernt", async ({ pag
   await expect(page.locator("#toast")).toBeHidden();
   expect(await page.evaluate(() => window.__mock.assetDeletes)).toEqual(["r1"]);
 });
+
+test("Filter als Chips: aktive hervorgehoben, Summen in einer Zeile, Zurücksetzen", async ({ page, openApp }) => {
+  await openApp({ view: "buchungen" });
+  await expect(page.locator("#txSums")).toContainText("2 Buchungen · Einnahmen 30,00 € · Ausgaben 120,00 €");
+  await expect(page.locator("#fReset")).toHaveCount(0);
+  await page.locator("#fCat").selectOption("Platzmiete");
+  await expect(page.locator("#fCat")).toHaveClass(/\bon\b/);
+  await expect(page.locator("#fQ")).not.toHaveClass(/\bon\b/);
+  await expect(page.locator("#view .item")).toHaveCount(1);
+  await expect(page.locator("#txSums")).toContainText("1 Buchung · Einnahmen 0,00 € · Ausgaben 120,00 €");
+  await page.locator("#fReset").click();
+  await expect(page.locator("#fCat")).toHaveValue("alle");
+  await expect(page.locator("#view .item")).toHaveCount(2);
+});
+
+test("Filter-Zeile ist auf dem Handy niedrig: erste Buchung im ersten Bildschirm", async ({ page, openApp }, info) => {
+  test.skip(info.project.name !== "handy");
+  await openApp({ view: "buchungen" });
+  const top = await page.locator("#view .item").first().boundingBox();
+  expect(top.y).toBeLessThan(330);
+});

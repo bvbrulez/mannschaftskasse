@@ -1,6 +1,19 @@
 // Quartals- und Jahresauswahl
+@use "breakpoints" as *;
 /* Quartalswahl */
 .chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .chips::-webkit-scrollbar{display:none}
 .chips button{flex:none;font:600 .85rem var(--font-body);padding:8px 14px;border-radius:99px;border:1px solid var(--rule);background:var(--surface);color:var(--fg);cursor:pointer;white-space:nowrap}
 .chips button[aria-pressed="true"]{background:var(--turf);border-color:var(--turf);color:var(--turf-ink)}
+
+/* Filter der Buchungen: Auswahlfelder in Chip-Form, eine waagerecht scrollbare Zeile */
+.fchips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 24px 2px 2px;margin:-2px;mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+@media (min-width: $bp-desk){.fchips{mask-image:none;flex-wrap:wrap;padding-right:2px}}
+.fchips::-webkit-scrollbar{display:none}
+.fchips .fchip{flex:none;width:auto;font:600 .85rem var(--font-body);padding:8px 30px 8px 14px;border-radius:99px;border:1px solid var(--rule);background-color:var(--surface);color:var(--fg);cursor:pointer;field-sizing:content;background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%}
+.fchips .fchip.on{background-color:var(--turf);border-color:var(--turf);color:var(--turf-ink);background-image:linear-gradient(45deg,transparent 50%,var(--turf-ink) 50%),linear-gradient(135deg,var(--turf-ink) 50%,transparent 50%)}
+.fchips .fchip option{color:var(--fg);background:var(--surface)}
+.fchips .reset{padding:8px 14px;color:var(--muted);background:transparent;border-style:dashed}
+.sums{margin:0;color:var(--muted);font-size:.88rem}
+.sums b{font-weight:700}
+.sums span{white-space:nowrap}

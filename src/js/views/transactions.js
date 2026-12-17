@@ -24,12 +24,15 @@ export function txItem(t) {
 }
 export function viewTx() {
   const f = S.filt, qs = quarters();
-  const sel = (id, val, opts, on) => h("select", { id, onchange: e => { on(e.target.value); render(); } }, opts.map(([v, l]) => opt(v, l, v === val)));
-  const filters = h("div", { class: "filters" },
-    h("label", { class: "f" }, "Quartal", sel("fQ", f.q, [["alle", "Alle Quartale"], ...qs.map(q => [q, qLabel(q)])], v => f.q = v)),
-    h("label", { class: "f" }, "Kategorie", sel("fCat", f.cat, [["alle", "Alle"], ...[...CAT_IN, ...CAT_OUT, "Umbuchung"].map(c => [c, c])], v => f.cat = v)),
-    h("label", { class: "f" }, "Konto", sel("fAcc", f.acc, [["alle", "Beide"], ["bank", "Bankkonto"], ["paypal", "PayPal"]], v => f.acc = v)),
-    h("label", { class: "f" }, "Beleg", sel("fRc", f.rc, [["alle", "Alle"], ["mit", "Mit Beleg"], ["ohne", "Ohne Beleg"]], v => f.rc = v)));
+  // Filter als Chips in einer Zeile: zeigen die aktuelle Wahl, aktive sind hervorgehoben
+  const chip = (id, label, val, opts, on) => h("select", { id, class: "fchip" + (val !== "alle" ? " on" : ""), "aria-label": label, onchange: e => { on(e.target.value); render(); } }, opts.map(([v, l]) => opt(v, l, v === val)));
+  const active = ["q", "cat", "acc", "rc"].some(k => f[k] !== "alle");
+  const filters = h("div", { class: "fchips", role: "group", "aria-label": "Filter" },
+    chip("fQ", "Quartal", f.q, [["alle", "Alle Quartale"], ...qs.map(q => [q, qLabel(q)])], v => f.q = v),
+    chip("fCat", "Kategorie", f.cat, [["alle", "Alle Kategorien"], ...[...CAT_IN, ...CAT_OUT, "Umbuchung"].map(c => [c, c])], v => f.cat = v),
+    chip("fAcc", "Konto", f.acc, [["alle", "Beide Konten"], ["bank", "Bankkonto"], ["paypal", "PayPal"]], v => f.acc = v),
+    chip("fRc", "Beleg", f.rc, [["alle", "Mit und ohne Beleg"], ["mit", "Mit Beleg"], ["ohne", "Ohne Beleg"]], v => f.rc = v),
+    active ? h("button", { class: "fchip reset", type: "button", id: "fReset", onclick: () => { S.filt = { q: "alle", cat: "alle", acc: "alle", rc: "alle" }; render(); } }, "Zurücksetzen") : null);
   const list = S.tx.filter(t => (f.q === "alle" || qOf(t.date) === f.q) && (f.cat === "alle" || (f.cat === "Umbuchung" ? t.type === "transfer" : t.category === f.cat)) && (f.acc === "alle" || t.account === f.acc || t.toAccount === f.acc)
       && (f.rc === "alle" || (f.rc === "mit" ? hasRc(t) : t.type === "out" && !hasRc(t))))
     .sort((a, b) => (b.date || "").localeCompare(a.date || "") || (b.created || 0) - (a.created || 0));
@@ -53,8 +56,6 @@ export function viewTx() {
         h("button", { class: "btn desk", type: "button", onclick: () => openTx({ type: "out" }) }, icon("out"), "Ausgabe"),
         h("button", { class: "btn primary desk", type: "button", onclick: () => openTx({ type: "in" }) }, icon("in"), "Einnahme")) : null),
     filters,
-    list.length ? h("div", { class: "kpis", style: "grid-template-columns:1fr 1fr" },
-      h("div", { class: "kpi" }, h("span", null, "Einnahmen"), h("b", { class: "pos amt" }, fmt(sIn))),
-      h("div", { class: "kpi" }, h("span", null, "Ausgaben"), h("b", { class: "neg amt" }, fmt(sOut)))) : null,
+    list.length ? h("p", { class: "sums", id: "txSums" }, h("span", null, `${list.length} ${list.length === 1 ? "Buchung" : "Buchungen"}`), " · ", h("span", null, "Einnahmen ", h("b", { class: "pos amt" }, fmt(sIn))), " · ", h("span", null, "Ausgaben ", h("b", { class: "neg amt" }, fmt(sOut)))) : null,
     body);
 }
