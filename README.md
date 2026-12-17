@@ -412,7 +412,8 @@ Der Jahresbericht für die Kassenprüfung oder die Mannschaftsversammlung.
 |---|---|
 | Bestände | Anfangsbestand (am Starttag bzw. 1. Januar) und Endbestand (31.12. bzw. aktuell), jeweils mit Bankkonto und PayPal |
 | Einnahmen | Summen pro Kategorie und Gesamtsumme |
-| Ausgaben | Summen pro Kategorie, Gesamtsumme, „n von m belegt“ und die 8 größten Empfänger |
+| Ausgaben | Summen pro Kategorie, Gesamtsumme, „n von m belegt“ |
+| Größte Empfänger | Die 8 Empfänger mit den höchsten Ausgaben, als eigene Karte. Auf dem Desktop steht sie links unter den Einnahmen, rechts daneben die Ausgaben, damit beide Spalten gleich hoch sind; auf dem Handy nach den Ausgaben |
 | Ergebnis | Einnahmen minus Ausgaben |
 | Mitgliedsbeiträge | Eingegangen gegenüber fällig (nur Quartale, die schon begonnen haben), offene Beiträge **je Person zusammengefasst** („Beispiel, Jan-Ole · Q1 2027, Q2 2027 · 60,00 €“), auch im Text und in der Druckfassung |
 

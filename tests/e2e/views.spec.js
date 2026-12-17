@@ -95,3 +95,18 @@ test("Übersicht: Quartalstabelle nur bis zum laufenden Quartal", async ({ page,
   await expect(card.locator("tbody tr:not(.later)")).toHaveCount(2);           // Q1 und Q2 2027 (heute: Mai)
   await expect(card.locator("tr.later")).toHaveText("Q3 2027 bis Q4 2027: noch nicht begonnen");
 });
+
+test("Bericht: Größte Empfänger als eigene Karte, auf dem Desktop unter den Einnahmen", async ({ page, openApp }, info) => {
+  await openApp({ view: "bericht" });
+  const pay = page.locator("#repPayees");
+  await expect(pay.locator("h3")).toHaveText("Größte Empfänger");
+  await expect(pay).toContainText("UHC");
+  const inc = await page.locator(".rep-in").boundingBox(), out = await page.locator(".rep-out").boundingBox(), p = await pay.boundingBox();
+  if (info.project.name === "desktop") {
+    expect(Math.abs(p.x - inc.x)).toBeLessThan(2);           // gleiche Spalte wie Einnahmen
+    expect(p.y).toBeGreaterThan(inc.y + inc.height - 1);       // darunter
+    expect(Math.abs((p.y + p.height) - (out.y + out.height))).toBeLessThan(2); // Spalten gleich hoch
+  } else {
+    expect(p.y).toBeGreaterThan(out.y + out.height - 1);       // Handy: nach den Ausgaben
+  }
+});
