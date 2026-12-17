@@ -617,11 +617,15 @@ config/
 
 tests/
 ├── unit/                      Node-Tests: Parser, Beträge, Quartale, Beitragsverlauf, Salden
+│   └── core.test.mjs          Datumslogik mit fester Uhr (10.05.2027): Fälligkeit, Ein- und Austritt,
+│                              offene Beiträge, Formate, Namen, private Daten
 ├── db/                        Zugriffsregeln der Supabase-Datenbank, in PGlite (Postgres in Node, ohne Docker)
 │   ├── supabase-stub.sql      Nachbau von Rollen, auth und storage aus Supabase
 │   └── rules.test.mjs         Wer was lesen und schreiben darf, Protokoll, Zeitstempel
 ├── e2e/                       Browser-Tests (Playwright) auf Handy- und Desktop-Breite
 │   ├── mock.js                Ersatz für den claude.ai-Speicher, mit denselben Zugriffsregeln
+│   ├── flows.spec.js          Abläufe von Anfang bis Ende: Beitrag verbuchen, Umbuchung, Bearbeiten,
+│   │                          Eingabeprüfung, CSV-Export, Austritt, Leserechte der Prinzen
 │   ├── pages.spec.js          Pages-Variante gegen einen nachgebildeten Supabase-Server
 │   └── fixtures.js            Testdaten; „heute“ ist im Test der 10.05.2027
 └── fixtures/                  Beispiel-Kontoauszüge (Sparkasse in Windows-1252, PayPal)
@@ -642,7 +646,7 @@ npm run test:db      # nur die Zugriffsregeln der Supabase-Datenbank
 npm run test:e2e     # nur die Browser-Tests (braucht Google Chrome)
 ```
 
-Die Browser-Tests prüfen alle Ansichten für Kassenwart und Prinz, Buchungen erfassen und löschen mit Rückgängig, Beitragsänderungen nur für die Zukunft, den Datenschutz bei Mitgliedern und den Import von Sparkassen- und PayPal-Auszügen. Für die Pages-Variante prüfen sie Anmeldung mit Passwort (auch falsches Passwort), Code-Abfrage und Einrichtung für den Kassenwart (auch falscher Code), Konto ohne Rolle, Passwortwechsel, Lesen und Schreiben über Supabase und dass Prinzen keine privaten Daten bekommen. Die Datenbank-Tests spielen alle Migrationen zweimal in ein echtes Postgres (PGlite) ein und prüfen dort die Regeln für Anonyme, Fremde, Prinz und Kassenwart (mit und ohne Code), das Änderungsprotokoll und die Zeitstempel. Supabase selbst ist dabei nachgebaut (`tests/db/supabase-stub.sql`); Anmeldung, Realtime und der echte Speicherdienst sind nicht Teil dieser Tests. Auf GitHub laufen alle Tests bei jedem Push automatisch (`.github/workflows/test.yml`).
+Die Unit-Tests stellen die Uhr fest auf den 10. Mai 2027 und prüfen damit alles, was vom Datum abhängt: welche Quartale fällig sind, Ein- und Austritt, Teil- und Überzahlungen, die Reihenfolge der Schuldner, ab wann eine Beitragsänderung gilt. Die Browser-Tests prüfen alle Ansichten für Kassenwart und Prinz, Buchungen erfassen, bearbeiten und löschen mit Rückgängig, Umbuchungen (Gesamtstand bleibt gleich), Beiträge direkt aus der Beitragsansicht verbuchen, die Eingabeprüfung im Formular, den CSV-Export (Spalten, Vorzeichen, Anführungszeichen, Filter), den Austritt eines Mitglieds, dass Prinzen nur Belege ansehen und nichts bearbeiten können, Beitragsänderungen nur für die Zukunft, den Datenschutz bei Mitgliedern und den Import von Sparkassen- und PayPal-Auszügen. Für die Pages-Variante prüfen sie Anmeldung mit Passwort (auch falsches Passwort), Code-Abfrage und Einrichtung für den Kassenwart (auch falscher Code), Konto ohne Rolle, Passwortwechsel, Lesen und Schreiben über Supabase und dass Prinzen keine privaten Daten bekommen. Die Datenbank-Tests spielen alle Migrationen zweimal in ein echtes Postgres (PGlite) ein und prüfen dort die Regeln für Anonyme, Fremde, Prinz und Kassenwart (mit und ohne Code), das Änderungsprotokoll und die Zeitstempel. Supabase selbst ist dabei nachgebaut (`tests/db/supabase-stub.sql`); Anmeldung, Realtime und der echte Speicherdienst sind nicht Teil dieser Tests. Auf GitHub laufen alle Tests bei jedem Push automatisch (`.github/workflows/test.yml`).
 
 `dist/` und `dist-pages/` sind nicht im Repository; die Dateien entstehen beim Bauen.
 
