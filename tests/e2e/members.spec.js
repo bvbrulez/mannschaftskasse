@@ -76,3 +76,13 @@ test("Liste zeigt je Mitglied, was offen ist, statt der bezahlten Summe", async 
   await expect(row("Beispiel, Jan-Ole").locator(".due")).toContainText("offen");
   await expect(page.locator("#view")).not.toContainText("bezahlt");
 });
+
+test("Kreise überall gleich: Initialen, Trikotnummer als Abzeichen", async ({ page, openApp }) => {
+  await openApp({ view: "mitglieder" });
+  const anton = page.locator("#view .item", { hasText: "Muster, Anton" }).first().locator(".ic.av");
+  await expect(anton).toContainText("AM");
+  await expect(anton.locator(".jersey-no")).toHaveText("7");
+  await expect(page.locator("#view .item", { hasText: "Beispiel, Jan-Ole" }).first().locator(".jersey-no")).toHaveCount(0);
+  await go(page, "Beiträge");
+  await expect(page.locator("#view .item", { hasText: "Muster, Anton" }).first().locator(".ic.av .jersey-no")).toHaveText("7");
+});

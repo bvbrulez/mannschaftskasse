@@ -8,8 +8,9 @@ button.item:hover{background:var(--surface-2)}
 .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--idle);color:var(--muted);font:700 .95rem var(--font-body)}
 .ic svg{width:20px;height:20px}
 .ic.in{background:var(--good-bg);color:var(--good)} .ic.out{background:var(--bad-bg);color:var(--bad)}
-.ic.av.jersey{background:var(--turf);color:var(--turf-ink);border-color:transparent;font:600 1rem var(--font-display);letter-spacing:-.02em}
-.ic.av{border-radius:50%;background:var(--surface-2);color:var(--fg);border:1px solid var(--rule);font-size:.85rem}
+.ic.av{position:relative;border-radius:50%;background:var(--surface-2);color:var(--fg);border:1px solid var(--rule);font-size:.85rem}
+/* Trikotnummer als Abzeichen unten rechts am Kreis */
+.ic.av .jersey-no{position:absolute;right:-7px;bottom:-5px;min-width:20px;height:18px;padding:0 5px;border-radius:99px;background:var(--turf);color:var(--turf-ink);font:700 .68rem/18px var(--font-display);text-align:center;box-shadow:0 0 0 2px var(--surface)}
 .item .txt{display:grid;min-width:0;flex:1}
 .item .t1{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .t2{color:var(--muted);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

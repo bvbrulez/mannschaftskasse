@@ -3,7 +3,7 @@ import { go, render } from "../app/router.js";
 import { feeFor, feeStatus, focusQuarter, memberOwes, paidFor, quarters } from "../core/calc.js";
 import { ACCOUNTS } from "../core/constants.js";
 import { fmt, fmtDate, qLabel } from "../core/format.js";
-import { avInit, sortedMembers } from "../core/names.js";
+import { avatar, sortedMembers } from "../core/names.js";
 import { S } from "../core/state.js";
 import { openTx } from "../dialogs/transaction-form.js";
 import { h, icon } from "../ui/dom.js";
@@ -28,7 +28,7 @@ export function viewDues() {
 
   const mobile = h("div", { class: "list dues-mobile" }, ms.map(m => {
     const st = feeStatus(m, q);
-    const inner = [h("div", { class: "ic av" }, avInit(m)), h("div", { class: "txt" }, h("span", { class: "t1" }, m.name), h("span", { class: "t2" }, st.cls === "none" ? "in diesem Quartal nicht beitragspflichtig" : `Beitrag ${fmt(fee)}`)), h("span", { class: "pill " + st.cls }, st.txt)];
+    const inner = [avatar(m), h("div", { class: "txt" }, h("span", { class: "t1" }, m.name), h("span", { class: "t2" }, st.cls === "none" ? "in diesem Quartal nicht beitragspflichtig" : `Beitrag ${fmt(fee)}`)), h("span", { class: "pill " + st.cls }, st.txt)];
     return S.owner && st.cls !== "none" ? h("button", { class: "item", type: "button", onclick: act(m, q, st) }, inner) : h("div", { class: "item" }, inner);
   }));
 

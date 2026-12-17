@@ -1,5 +1,6 @@
 // Vor- und Nachname
 import { S } from "./state.js";
+import { h } from "../ui/dom.js";
 
 // Namen: firstName/lastName sind maßgeblich; name = "Nachname, Vorname" bleibt als Anzeige- und Sortiername erhalten
 export function splitName(raw) {
@@ -14,3 +15,6 @@ export const fullName = m => [firstOf(m), lastOf(m)].filter(Boolean).join(" ");
 export const avInit = m => ((firstOf(m)[0] || "") + (lastOf(m)[0] || "")).toUpperCase() || "?";
 export const sortedMembers = () => [...S.members].sort((a, b) => lastOf(a).localeCompare(lastOf(b), "de") || firstOf(a).localeCompare(firstOf(b), "de"));
 export const memberName = id => S.members.find(m => m.id === id)?.name || "Ehemaliges Mitglied";
+// Kreis eines Mitglieds, überall gleich: Initialen, die Trikotnummer (falls vorhanden) als kleines Abzeichen
+export const avatar = m => h("div", { class: "ic av", title: m.jersey != null ? `Trikotnummer ${m.jersey}` : null }, avInit(m),
+  m.jersey != null ? h("span", { class: "jersey-no", "aria-label": `Trikotnummer ${m.jersey}` }, String(m.jersey)) : null);

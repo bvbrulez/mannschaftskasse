@@ -2,7 +2,7 @@
 import { phoneOf } from "../core/private.js";
 import { focusQuarter, openByMember } from "../core/calc.js";
 import { fmt, fmtDate, qLabel } from "../core/format.js";
-import { avInit, displayName, sortedMembers, splitName } from "../core/names.js";
+import { avatar, displayName, sortedMembers, splitName } from "../core/names.js";
 import { S, toast } from "../core/state.js";
 import { birthdayLabel, showMember, upcomingBirthdays } from "../dialogs/member-detail.js";
 import { openMember } from "../dialogs/member-form.js";
@@ -19,7 +19,7 @@ export function viewMembers() {
     const status = m.leaveQuarter ? (m.leaveQuarter < cur ? `ausgetreten nach ${qLabel(m.leaveQuarter)}` : `zahlt bis ${qLabel(m.leaveQuarter)}`) : `zahlt ab ${qLabel(m.joinQuarter)}`;
     const bl = birthdayLabel(m), phone = S.owner ? phoneOf(m) : null;
     const facts = [bl, m.leaveQuarter || !bl ? status : null].filter(Boolean).join(" · ");
-    const inner = [h("div", { class: "ic av" + (m.jersey != null ? " jersey" : ""), title: m.jersey != null ? "Trikotnummer" : null }, m.jersey != null ? String(m.jersey) : avInit(m)),
+    const inner = [avatar(m),
       h("div", { class: "txt" }, h("span", { class: "t1" }, m.name), h("span", { class: "t2" }, facts), phone ? h("span", { class: "t2" }, phone) : null),
       owes ? h("div", { class: "due", style: "display:grid;text-align:right" }, h("span", { class: "amt neg" }, fmt(owes)), h("span", { class: "t2 sub" }, "offen"))
         : h("span", { class: "pill paid due" }, "✓ nichts offen")];
@@ -30,7 +30,7 @@ export function viewMembers() {
   const bdays = upcomingBirthdays(ms, 60);
   if (bdays.length) out.push(h("section", { class: "card" }, h("h3", null, "Nächste Geburtstage"),
     h("div", { class: "list" }, bdays.map(x => h("div", { class: "item" },
-      h("div", { class: "ic av" + (x.m.jersey != null ? " jersey" : "") }, x.m.jersey != null ? String(x.m.jersey) : avInit(x.m)),
+      avatar(x.m),
       h("div", { class: "txt" }, h("span", { class: "t1" }, x.m.name), h("span", { class: "t2" }, x.age ? `wird ${x.age} · ${fmtDate(x.date).slice(0, 6)}` : fmtDate(x.date).slice(0, 6))),
       h("span", { class: "pill " + (x.days === 0 ? "paid" : "future") }, x.days === 0 ? "heute" : x.days === 1 ? "morgen" : `in ${x.days} Tagen`))))));
   if (S.owner) {

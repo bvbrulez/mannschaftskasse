@@ -330,7 +330,7 @@ Prinzen sehen Belege in einem eigenen Blatt, wenn sie eine Buchung mit Büroklam
 Sortiert nach **Nachname, dann Vorname**, angezeigt als „Nachname, Vorname“.
 
 Pro Mitglied:
-- Kreis mit der **Trikotnummer** (goldener Rand) oder, ohne Nummer, mit den **Initialen** (Vorname + Nachname, z. B. „AB“)
+- Kreis mit den **Initialen** (Vorname + Nachname, z. B. „AB“); wer eine **Trikotnummer** hat, bekommt sie als kleines bordeauxrotes Abzeichen unten rechts am Kreis. Derselbe Kreis steht überall, wo Mitglieder aufgelistet sind (Übersicht, Beiträge, Mitglieder, Geburtstage).
 - Geburtstag: beim Kassenwart „geb. 14.03.1975“, bei den Prinzen nur „Geburtstag 14.03.“; dazu Eintritts- bzw. Austrittsstatus
 - Telefonnummer in einer eigenen Zeile (nur beim Kassenwart)
 - Rechts, was dieses Mitglied noch schuldet: die Summe aller fälligen, nicht bezahlten Beiträge in Orange mit „offen“, sonst grün „✓ nichts offen“. Künftige Quartale zählen nicht mit. Die einzelnen Quartale stehen in der Ansicht **Beiträge**.
