@@ -12,8 +12,10 @@ const read = p => fs.readFileSync(path.join(root, p), "utf8");
 const migrations = fs.readdirSync(path.join(root, "supabase/migrations")).filter(f => f.endsWith(".sql")).sort();
 const konten = read("supabase/konten.sql");
 
-const KASSE = { sub: "11111111-1111-4111-8111-111111111111", email: "kasse@example.de", role: "authenticated" };
-const PRINZ = { sub: "22222222-2222-4222-8222-222222222222", email: "reader@uhc-prinzen.de", role: "authenticated" };
+// aal2: Anmeldung mit Passwort und Code aus der Authenticator-App; aal1: nur Passwort
+const KASSE = { sub: "11111111-1111-4111-8111-111111111111", email: "kasse@example.de", role: "authenticated", aal: "aal2" };
+const KASSE_NUR_PASSWORT = { ...KASSE, aal: "aal1" };
+const PRINZ = { sub: "22222222-2222-4222-8222-222222222222", email: "reader@uhc-prinzen.de", role: "authenticated", aal: "aal1" };
 const FREMD = { sub: "33333333-3333-4333-8333-333333333333", email: "fremd@example.de", role: "authenticated" };
 const SERVICE = { role: "service_role" };
 
@@ -155,4 +157,26 @@ test("Konten-Skript verknüpft Konten, auch wenn sie erst später angelegt werde
 
 test("Verknüpfungs-Funktion ist nicht direkt aufrufbar", async () => {
   await denied(as(KASSE, `select public.roles_link_user()`));
+});
+
+test("Kassenwart nur mit Passwort (ohne Code): sieht nichts, ändert nichts", async () => {
+  const K = KASSE_NUR_PASSWORT;
+  assert.deepEqual(await as(K, `select public.my_role() r, public.is_kassenwart() k`), [{ r: "kassenwart", k: false }], "App erfährt die Rolle, um den Code abzufragen");
+  assert.deepEqual(await as(K, `select * from public.docs`), []);
+  assert.deepEqual(await as(K, `select * from public.docs_history`), []);
+  assert.deepEqual(await as(K, `select name from storage.objects`), []);
+  assert.deepEqual(await as(K, `select role from public.roles`), [{ role: "kassenwart" }], "nur der eigene Eintrag");
+  await denied(as(K, `insert into public.docs (collection, id, data) values ('tx', 'x', '{}')`));
+  assert.deepEqual(await as(K, `update public.docs set data = '{}' returning id`), []);
+  assert.deepEqual(await as(K, `delete from public.docs returning id`), []);
+  await denied(as(K, `insert into public.roles (email, role) values ('neu@example.de', 'prinz')`));
+  await denied(as(K, `insert into storage.objects (bucket_id, name) values ('belege', 'x.jpg')`));
+  assert.deepEqual(await as(K, `delete from storage.objects returning name`), []);
+});
+
+test("Code-Stufe hilft nur dem Kassenwart-Konto", async () => {
+  assert.deepEqual(await as({ ...PRINZ, aal: "aal2" }, `select public.is_kassenwart() k`), [{ k: false }]);
+  await denied(as({ ...PRINZ, aal: "aal2" }, `insert into public.docs (collection, id, data) values ('tx', 'x', '{}')`));
+  assert.deepEqual(await as({ ...FREMD, aal: "aal2" }, `select * from public.docs`), []);
+  await denied(as(null, `select public.is_kassenwart()`));
 });

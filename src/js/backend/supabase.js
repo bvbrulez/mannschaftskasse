@@ -161,6 +161,61 @@ const notAllowedScreen = (email, sb) => card(h("div", { class: "eyebrow" }, "Kei
   h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => sb.auth.signOut() }, "Abmelden"), h("button", { class: "btn primary", type: "button", onclick: () => location.reload() }, "Neu laden")));
 const messageScreen = (title, text) => card(h("h2", null, title), h("p", { class: "sub" }, text));
 
+/* ---------- Zweiter Faktor (TOTP) für den Kassenwart ----------
+   Die Datenbank lässt den Kassenwart nur mit einer Anmeldung der Stufe aal2 (Passwort + Code) an die Daten.
+   Darum führt die App ihn nach dem Passwort erst durch den Code bzw. die einmalige Einrichtung. */
+const mfaErr = e => e?.status === 429 ? "Zu viele Versuche. Warte ein paar Minuten und versuche es dann noch einmal."
+  : /verification_failed|challenge_expired|invalid.*code/i.test(`${e?.code} ${e?.message}`) ? "Der Code stimmt nicht. Nimm den aktuellen Code aus der App; er wechselt alle 30 Sekunden."
+  : "Das hat nicht geklappt. Prüfe die Verbindung und versuche es noch einmal.";
+
+function codeField() {
+  return h("input", { id: "mfaCode", inputmode: "numeric", autocomplete: "one-time-code", pattern: "[0-9]{6}", maxlength: "6", required: true, placeholder: "123456" });
+}
+function verifyForm(sb, factorId, { button, before = [] }) {
+  const code = codeField(), err = h("p", { class: "err", hidden: true });
+  const btn = h("button", { class: "btn primary", type: "submit" }, button);
+  return h("form", { class: "card auth", onsubmit: async e => {
+    e.preventDefault(); err.hidden = true; btn.disabled = true;
+    const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: code.value.trim() });
+    btn.disabled = false;
+    if (!error) return location.reload();
+    err.textContent = mfaErr(error); err.hidden = false; code.select();
+  } }, ...before, h("label", { class: "f" }, "Code aus der App", code), err,
+    h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => sb.auth.signOut() }, "Abmelden"), btn));
+}
+const mfaCodeScreen = (sb, factorId) => verifyForm(sb, factorId, { button: "Bestätigen", before: [
+  h("div", { class: "eyebrow" }, "Kassenwart"), h("h2", null, "Code eingeben"),
+  h("p", { class: "sub" }, "Gib den 6-stelligen Code aus deiner Authenticator-App ein.")] });
+
+function mfaEnrollScreen(sb, stale) {
+  const err = h("p", { class: "err", hidden: true });
+  const start = h("button", { class: "btn primary", type: "button", onclick: async () => {
+    start.disabled = true; err.hidden = true;
+    for (const f of stale) await sb.auth.mfa.unenroll({ factorId: f.id }); // abgebrochene frühere Versuche
+    const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Prinzen-Kasse", issuer: "Prinzen-Kasse" });
+    start.disabled = false;
+    if (error) { err.textContent = mfaErr(error); err.hidden = false; return; }
+    box.replaceWith(verifyForm(sb, data.id, { button: "Einrichtung abschließen", before: [
+      h("div", { class: "eyebrow" }, "Schritt 2 von 2"), h("h2", null, "Code scannen"),
+      h("p", { class: "sub" }, "Scanne den QR-Code mit der Authenticator-App und gib dann den Code ein, den sie anzeigt. Richtest du es auf dem Handy mit der App ein, tippe auf „In der App öffnen“."),
+      h("img", { class: "qr", src: data.totp.qr_code, alt: "QR-Code für die Authenticator-App", width: "200", height: "200" }),
+      h("a", { class: "openapp", id: "mfaOpenApp", href: data.totp.uri }, "In der App öffnen"),
+      h("p", { class: "sub" }, "Scannen geht nicht? Diesen Schlüssel von Hand eintragen:"),
+      h("p", { class: "secret", id: "mfaSecret" }, data.totp.secret.replace(/(.{4})/g, "$1 ").trim())] }));
+  } }, "Einrichten");
+  const box = card(h("div", { class: "eyebrow" }, "Kassenwart · Schritt 1 von 2"), h("h2", null, "Anmeldung mit Code einrichten"),
+    h("p", { class: "sub" }, "Das Kassenwart-Konto darf Buchungen ändern. Darum braucht es neben dem Passwort einen zweiten Schritt: einen Code aus einer Authenticator-App auf deinem Handy, zum Beispiel Google Authenticator, Microsoft Authenticator, 1Password oder die Passwörter-App auf dem iPhone. Das ist einmalig; danach fragt die Kasse bei jeder Anmeldung nach dem Code."),
+    err, h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => sb.auth.signOut() }, "Abmelden"), start));
+  return box;
+}
+
+// Stufe der Anmeldung und Faktoren des Kontos; null, wenn Supabase nicht antwortet
+async function mfaState(sb) {
+  const [{ data: aal, error: e1 }, { data: f, error: e2 }] = await Promise.all([sb.auth.mfa.getAuthenticatorAssuranceLevel(), sb.auth.mfa.listFactors()]);
+  if (e1 || e2) return null;
+  return { level: aal.currentLevel, verified: f.totp.filter(x => x.status === "verified"), stale: f.all.filter(x => x.status !== "verified") };
+}
+
 export async function connect() {
   if (!CFG?.url || !CFG?.key) return { screen: () => messageScreen("Noch nicht eingerichtet", "Für diese Seite ist noch keine Supabase-Datenbank hinterlegt (config/supabase.json).") };
   const sb = createClient(CFG.url, CFG.key);
@@ -173,5 +228,10 @@ export async function connect() {
   const account = { email, logout: () => sb.auth.signOut() };
   if (!role) return { screen: () => notAllowedScreen(email, sb), account };
   const owner = role === "kassenwart";
+  if (owner) {
+    const mfa = await mfaState(sb);
+    if (!mfa) return { screen: () => messageScreen("Nicht erreichbar", "Die Anmeldung ist gerade nicht erreichbar. Lade die Seite in ein paar Minuten neu."), account };
+    if (mfa.level !== "aal2") return { screen: () => mfa.verified.length ? mfaCodeScreen(sb, mfa.verified[0].id) : mfaEnrollScreen(sb, mfa.stale), account };
+  }
   return { db: makeDb(sb), owner, dl: downloads, assets: owner ? makeAssets(sb) : null, assetUrl: makeAssetUrl(sb), account, password: owner ? makePassword(sb) : null };
 }

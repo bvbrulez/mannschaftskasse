@@ -598,7 +598,8 @@ supabase/
 ├── migrations/                Datenbank der Pages-Variante, in Reihenfolge ausführen
 │   ├── 20261214000000_grundschema.sql            Tabellen, Zugriffsregeln, Beleg-Speicher
 │   ├── 20261216000000_protokoll_und_regeln.sql   Änderungsprotokoll, Zeitstempel, Regeln überarbeitet
-│   └── 20261217000000_rollen_ueber_benutzer_id.sql  Rolle hängt am Konto statt an der E-Mail-Adresse
+│   ├── 20261217000000_rollen_ueber_benutzer_id.sql  Rolle hängt am Konto statt an der E-Mail-Adresse
+│   └── 20261217100000_kassenwart_mit_code.sql       Kassenwart nur mit Code aus der Authenticator-App
 └── konten.sql                 Rollen der beiden Konten (Kassenwart-Adresse vor dem Ausführen eintragen)
 config/
 └── supabase.json              Supabase-Adresse und öffentlicher Schlüssel (für die Pages-Variante)
@@ -630,7 +631,7 @@ npm run test:db      # nur die Zugriffsregeln der Supabase-Datenbank
 npm run test:e2e     # nur die Browser-Tests (braucht Google Chrome)
 ```
 
-Die Browser-Tests prüfen alle Ansichten für Kassenwart und Prinz, Buchungen erfassen und löschen mit Rückgängig, Beitragsänderungen nur für die Zukunft, den Datenschutz bei Mitgliedern und den Import von Sparkassen- und PayPal-Auszügen. Für die Pages-Variante prüfen sie Anmeldung mit Passwort (auch falsches Passwort), Konto ohne Rolle, Passwortwechsel, Lesen und Schreiben über Supabase und dass Prinzen keine privaten Daten bekommen. Die Datenbank-Tests spielen alle Migrationen zweimal in ein echtes Postgres (PGlite) ein und prüfen dort die Regeln für Anonyme, Fremde, Prinz und Kassenwart, das Änderungsprotokoll und die Zeitstempel. Supabase selbst ist dabei nachgebaut (`tests/db/supabase-stub.sql`); Anmeldung, Realtime und der echte Speicherdienst sind nicht Teil dieser Tests. Auf GitHub laufen alle Tests bei jedem Push automatisch (`.github/workflows/test.yml`).
+Die Browser-Tests prüfen alle Ansichten für Kassenwart und Prinz, Buchungen erfassen und löschen mit Rückgängig, Beitragsänderungen nur für die Zukunft, den Datenschutz bei Mitgliedern und den Import von Sparkassen- und PayPal-Auszügen. Für die Pages-Variante prüfen sie Anmeldung mit Passwort (auch falsches Passwort), Code-Abfrage und Einrichtung für den Kassenwart (auch falscher Code), Konto ohne Rolle, Passwortwechsel, Lesen und Schreiben über Supabase und dass Prinzen keine privaten Daten bekommen. Die Datenbank-Tests spielen alle Migrationen zweimal in ein echtes Postgres (PGlite) ein und prüfen dort die Regeln für Anonyme, Fremde, Prinz und Kassenwart (mit und ohne Code), das Änderungsprotokoll und die Zeitstempel. Supabase selbst ist dabei nachgebaut (`tests/db/supabase-stub.sql`); Anmeldung, Realtime und der echte Speicherdienst sind nicht Teil dieser Tests. Auf GitHub laufen alle Tests bei jedem Push automatisch (`.github/workflows/test.yml`).
 
 `dist/` und `dist-pages/` sind nicht im Repository; die Dateien entstehen beim Bauen.
 
@@ -742,7 +743,8 @@ Die App-Symbole entstehen aus dem großen Wappen: `icon-192.png` und `icon-512.p
 | nicht angemeldet | nichts; die Seite zeigt nur die Anmeldung |
 | anderes Konto ohne Rolle | nichts; „Noch nicht freigeschaltet“ |
 | `reader@uhc-prinzen.de` (Prinz) | alles lesen außer Geburtsjahr und Telefonnummern (`private`), Belege ansehen; nichts ändern |
-| Kassenwart-Konto | alles lesen und ändern, Belege hochladen, eigenes Passwort ändern |
+| Kassenwart-Konto, angemeldet mit Passwort **und Code** | alles lesen und ändern, Belege hochladen, eigenes Passwort ändern |
+| Kassenwart-Konto, nur mit Passwort | nichts; die App fragt zuerst nach dem Code bzw. richtet ihn ein |
 
 Diese Regeln gelten in der Datenbank selbst (Row Level Security) und für den Beleg-Speicher. Auch wer die Seite umgeht und Supabase direkt anfragt, bekommt nicht mehr. Belege werden über Links angezeigt, die eine Stunde gültig sind. `npm run test:db` prüft die Regeln bei jedem Push.
 
@@ -758,6 +760,16 @@ where collection = 'tx' and doc_id = '<id>' order by at;
 ```
 
 Auch den Zeitstempel `updated_at` setzt die Datenbank, nicht mehr die Uhr des Geräts.
+
+### Anmeldung mit Code (Kassenwart)
+
+Das Kassenwart-Konto braucht neben dem Passwort einen 6-stelligen Code aus einer Authenticator-App (TOTP), zum Beispiel Google Authenticator, Microsoft Authenticator, 1Password oder die Passwörter-App auf dem iPhone. Wer nur das Passwort kennt, sieht und ändert nichts. Das prüft die Datenbank selbst (`is_kassenwart()` verlangt die Anmeldestufe `aal2`), nicht nur die App. Das Lesekonto der Prinzen braucht keinen Code.
+
+- **Einrichten:** Bei der ersten Anmeldung nach dem Passwort zeigt die App „Anmeldung mit Code einrichten“: **Einrichten** → QR-Code mit der App scannen (auf demselben Handy: „In der App öffnen“, oder den Schlüssel von Hand eintragen) → angezeigten Code eingeben → **Einrichtung abschließen**.
+- **Danach:** Bei jeder neuen Anmeldung fragt die App nach dem Code. Eine bestehende Anmeldung auf einem Gerät bleibt bestehen.
+- **Handy verloren oder App gelöscht:** Im Supabase-Dashboard unter **Authentication → Users** das Kassenwart-Konto öffnen und den MFA-Faktor entfernen. Bei der nächsten Anmeldung richtet man den Code neu ein. Wer an das Dashboard kommt, kann das; das Dashboard-Konto selbst sollte deshalb auch mit zweitem Faktor geschützt sein.
+- **Voraussetzung im Supabase-Projekt:** **Authentication → Multi-Factor** → *TOTP (App Authenticator)* aktiviert (Standard bei neuen Projekten).
+- **Reihenfolge bei der Einführung:** erst die App-Version mit Code-Anmeldung veröffentlichen, dann die Migration `20261217100000_kassenwart_mit_code.sql` ausführen. Andersherum könnte der Kassenwart in der alten App nichts mehr ändern.
 
 **Rolle und Konto:** Die Rolle hängt am Supabase-Konto (Benutzer-ID), nicht an der E-Mail-Adresse. Ändert jemand die Adresse eines Kontos, behält es seine Rolle; ein anderes Konto bekommt durch eine passende Adresse keine Rechte. Wird ein Konto gelöscht, verliert sein Eintrag in `roles` die Wirkung.
 

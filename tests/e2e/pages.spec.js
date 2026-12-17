@@ -8,13 +8,14 @@ const APP = "file://" + path.resolve(import.meta.dirname, "../../dist-pages-test
 const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url");
 
 /** Bildet die Supabase-Schnittstellen nach, die die App benutzt (Auth, REST, RPC). */
-async function fakeSupabase(page, { role, data = seed() }) {
+async function fakeSupabase(page, { role, data = seed(), factors = [] }) {
   const rows = [];
   for (const [k, v] of Object.entries(data)) {
     if (k.includes("/")) { const [c, id] = k.split("/"); rows.push({ collection: c, id, data: v }); }
     else for (const [id, d] of Object.entries(v)) rows.push({ collection: k, id, data: d });
   }
-  const log = { upserts: [], deletes: [], logins: [] };
+  const log = { upserts: [], deletes: [], logins: [], factors, enrolled: 1 };
+  const tokenEmail = req => JSON.parse(Buffer.from((req.headers()["authorization"] || "").split(".")[1] || "e30", "base64url")).email;
   const visible = r => role === "kassenwart" || (role === "prinz" && r.collection !== "private");
   const eq = (u, k) => u.searchParams.get(k)?.replace(/^eq\./, "");
   await page.route("https://test.supabase.co/**", async route => {
@@ -23,7 +24,22 @@ async function fakeSupabase(page, { role, data = seed() }) {
     if (u.pathname === "/auth/v1/token" && u.searchParams.get("grant_type") === "password") {
       const b = req.postDataJSON(); log.logins.push(b.email);
       if (b.password !== "richtig") return json({ code: "invalid_credentials", error_code: "invalid_credentials", msg: "Invalid login credentials" }, 400);
-      return json(JSON.parse(session(b.email)));
+      return json(JSON.parse(session(b.email, { factors })));
+    }
+    // Zweiter Faktor (TOTP); der richtige Code ist immer 123456
+    if (u.pathname === "/auth/v1/user" && m === "GET") return json(JSON.parse(session(tokenEmail(req), { factors })).user);
+    if (u.pathname === "/auth/v1/factors" && m === "POST") {
+      const f = { id: "f" + ++log.enrolled, factor_type: "totp", friendly_name: req.postDataJSON().friendly_name, status: "unverified" };
+      factors.push(f);
+      return json({ id: f.id, type: "totp", totp: { qr_code: '<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200"><rect width="200" height="200"/></svg>', secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", uri: "otpauth://totp/x" } });
+    }
+    const fm = u.pathname.match(/^\/auth\/v1\/factors\/([^/]+)(?:\/(challenge|verify))?$/);
+    if (fm && m === "DELETE") { factors.splice(factors.findIndex(f => f.id === fm[1]), 1); return json({ id: fm[1] }); }
+    if (fm?.[2] === "challenge") return json({ id: "c1", type: "totp", expires_at: Math.floor(Date.now() / 1000) + 300 });
+    if (fm?.[2] === "verify") {
+      if (req.postDataJSON().code !== "123456") return json({ code: "mfa_verification_failed", error_code: "mfa_verification_failed", msg: "Invalid TOTP code entered" }, 422);
+      factors.find(f => f.id === fm[1]).status = "verified";
+      return json(JSON.parse(session(tokenEmail(req), { aal: "aal2", factors })));
     }
     if (u.pathname === "/auth/v1/user" && m === "PUT") { log.password = req.postDataJSON().password; return json(JSON.parse(session("kasse@example.de")).user); }
     if (u.pathname === "/auth/v1/logout") return route.fulfill({ status: 204 });
@@ -57,21 +73,23 @@ async function fakeSupabase(page, { role, data = seed() }) {
   return log;
 }
 
-/** Angemeldete Sitzung so in den Browser legen, wie supabase-js sie speichert. */
-const session = email => {
+/** Angemeldete Sitzung so in den Browser legen, wie supabase-js sie speichert. aal2 = mit Code angemeldet. */
+const session = (email, { aal = "aal1", factors = [] } = {}) => {
   const exp = Math.floor(Date.now() / 1000) + 3600 * 24 * 365 * 5;
-  const jwt = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: "u1", email, exp, role: "authenticated", aud: "authenticated" })}.sig`;
+  const jwt = `${b64({ alg: "HS256", typ: "JWT" })}.${b64({ sub: "u1", email, exp, role: "authenticated", aud: "authenticated", aal })}.sig`;
   return JSON.stringify({ access_token: jwt, refresh_token: "r", token_type: "bearer", expires_in: 3600, expires_at: exp,
-    user: { id: "u1", email, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {} } });
+    user: { id: "u1", email, aud: "authenticated", role: "authenticated", app_metadata: {}, user_metadata: {}, factors: structuredClone(factors) } });
 };
+const VERIFIED = () => [{ id: "f1", factor_type: "totp", friendly_name: "Prinzen-Kasse", status: "verified" }];
 
 const test = base.extend({
   start: async ({ page }, use) => {
     const errors = []; page.on("pageerror", e => errors.push(e.message));
-    await use(async ({ email, role, view = "uebersicht" } = {}) => {
+    // Kassenwart startet, wenn nicht anders angegeben, mit eingerichtetem Code und aal2-Anmeldung
+    await use(async ({ email, role, view = "uebersicht", aal = role === "kassenwart" ? "aal2" : "aal1", factors = role === "kassenwart" ? VERIFIED() : [] } = {}) => {
       await page.clock.setFixedTime(new Date(TODAY));
-      const log = await fakeSupabase(page, { role });
-      await page.addInitScript(([s, v]) => { if (s) localStorage.setItem("sb-test-auth-token", s); localStorage.setItem("kasse.view", v); }, [email ? session(email) : null, view]);
+      const log = await fakeSupabase(page, { role, factors });
+      await page.addInitScript(([s, v]) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); if (s) localStorage.setItem("sb-test-auth-token", s); } localStorage.setItem("kasse.view", v); }, [email ? session(email, { aal, factors }) : null, view]);
       await page.goto(APP);
       return log;
     });
@@ -164,4 +182,38 @@ test("Als App installierbar: Manifest, Symbole, Hinweis fürs iPhone", async ({ 
     const ok = await page.evaluate(async src => { const img = new Image(); img.src = src; await img.decode(); return img.naturalWidth; }, i.src);
     expect(ok, i.src).toBe(Number(i.sizes.split("x")[0]));
   }
+});
+
+test("Kassenwart: nach dem Passwort den Code aus der App", async ({ page, start }) => {
+  await start({ email: "kasse@example.de", role: "kassenwart", aal: "aal1" });
+  await expect(page.getByRole("heading", { name: "Code eingeben" })).toBeVisible();
+  await expect(page.locator("#toptabs button")).toHaveCount(0);
+  await page.locator("#mfaCode").fill("000000");
+  await page.getByRole("button", { name: "Bestätigen" }).click();
+  await expect(page.locator(".card.auth .err")).toContainText("Der Code stimmt nicht");
+  await page.locator("#mfaCode").fill("123456");
+  await page.getByRole("button", { name: "Bestätigen" }).click();
+  await expect(page.locator("#role")).toHaveText("Kassenwart");
+});
+
+test("Kassenwart ohne Code: Einrichtung per QR-Code, abgebrochene Versuche werden aufgeräumt", async ({ page, start }) => {
+  const log = await start({ email: "kasse@example.de", role: "kassenwart", aal: "aal1", factors: [{ id: "alt", factor_type: "totp", status: "unverified" }] });
+  await expect(page.getByRole("heading", { name: "Anmeldung mit Code einrichten" })).toBeVisible();
+  await page.getByRole("button", { name: "Einrichten" }).click();
+  await expect(page.getByRole("heading", { name: "Code scannen" })).toBeVisible();
+  await expect(page.getByAltText("QR-Code für die Authenticator-App")).toBeVisible();
+  await expect(page.locator("#mfaOpenApp")).toHaveAttribute("href", "otpauth://totp/x");
+  await expect(page.locator("#mfaSecret")).toHaveText("JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP");
+  expect(log.factors.map(f => f.id)).toEqual(["f2"]);
+  await page.locator("#mfaCode").fill("123456");
+  await page.getByRole("button", { name: "Einrichtung abschließen" }).click();
+  await expect(page.locator("#role")).toHaveText("Kassenwart");
+  expect(log.factors).toMatchObject([{ id: "f2", status: "verified", friendly_name: "Prinzen-Kasse" }]);
+  await go(page, "Einstellungen");
+  await expect(page.locator("#view")).toContainText("mit einem Code aus der Authenticator-App geschützt");
+});
+
+test("Prinz braucht keinen Code", async ({ page, start }) => {
+  await start({ email: "reader@uhc-prinzen.de", role: "prinz" });
+  await expect(page.locator("#role")).toHaveText("Prinz · nur lesen");
 });

@@ -71,7 +71,7 @@ function feeHistoryBox(s) {
         } }, "Entfernen") : null);
     })), note);
 }
-// Zugriff (Supabase-Version): zwei feste Konten; der Kassenwart kann sein Passwort ändern
+// Zugriff (Supabase-Version): zwei feste Konten; der Kassenwart (mit Code-Anmeldung) kann sein Passwort ändern
 function accessCard() {
   const err = h("p", { class: "err", hidden: true });
   const pw1 = h("input", { id: "newPw", type: "password", autocomplete: "new-password", minlength: "8" });
@@ -85,6 +85,7 @@ function accessCard() {
   } },
     h("h3", null, "Zugriff"),
     h("p", { class: "sub" }, "Die Prinzen melden sich alle mit dem gemeinsamen Lesekonto an. Sie sehen alles außer Geburtsjahr und Telefonnummern und können nichts ändern. Das Passwort des Lesekontos änderst du im Supabase-Dashboard unter Authentication → Users."),
+    h("p", { class: "sub" }, "Dein Konto ist zusätzlich mit einem Code aus der Authenticator-App geschützt. Handy verloren oder App gelöscht: Im Supabase-Dashboard unter Authentication → Users dein Konto öffnen und den MFA-Faktor entfernen; bei der nächsten Anmeldung richtest du ihn neu ein."),
     h("div", { class: "eyebrow" }, "Dein Passwort ändern"),
     h("div", { class: "formgrid" }, h("label", { class: "f" }, "Neues Passwort", pw1), h("label", { class: "f" }, "Wiederholen", pw2)),
     err, h("div", { class: "actions" }, h("button", { class: "btn primary", type: "submit" }, "Passwort ändern")));

@@ -15,3 +15,6 @@ button.item:active{transform:scale(.985);background:var(--surface-2);transition-
 .toast button{font:inherit;font-weight:700;color:inherit;background:none;border:0;padding:6px 2px;margin:-6px 0;cursor:pointer;text-decoration:underline;text-underline-offset:3px;flex:none}
 .linkbtn{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .card.auth{max-width:460px;margin:8vh auto 0;width:100%}
+.card.auth .qr{display:block;margin:8px auto;background:#fff;padding:8px;border-radius:12px}
+.card.auth .secret{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em;overflow-wrap:anywhere;user-select:all}
+.card.auth .openapp{display:block;text-align:center;margin:4px 0 12px}
