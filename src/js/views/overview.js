@@ -1,5 +1,5 @@
 // Ansicht Übersicht
-import { go } from "../app/router.js";
+import { go, render } from "../app/router.js";
 import { balances, feeFor, feeHistory, focusQuarter, isDue, openByMember, openDues, quarters, sumOf } from "../core/calc.js";
 import { CAT_OUT } from "../core/constants.js";
 import { fmt, fmtDate, qLabel, qOf, qStartISO } from "../core/format.js";
@@ -10,6 +10,7 @@ import { openTx } from "../dialogs/transaction-form.js";
 import { h, icon } from "../ui/dom.js";
 
 /* ---------- Übersicht ---------- */
+const SHORT = 5; // so viele Schuldner zeigt die Übersicht zugeklappt (bei genau einem mehr alle)
 export function viewOverview() {
   const b = balances(), total = b.bank + b.paypal;
   const pos = Math.max(0, b.bank) + Math.max(0, b.paypal) || 1;
@@ -37,11 +38,12 @@ export function viewOverview() {
 
   const debtors = openByMember();
   const openCard = h("section", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, "Wer muss noch zahlen?"), debtors.length ? h("span", { class: "pill open" }, `${debtors.length} offen`) : null),
-    debtors.length ? h("div", { class: "list" }, debtors.map(x => {
+    debtors.length ? h("div", { class: "list", id: "debtors" }, (debtors.length > SHORT + 1 && !S.allDebtors ? debtors.slice(0, SHORT) : debtors).map(x => {
       const inner = [h("div", { class: "ic av" }, avInit(x.m)), h("div", { class: "txt" }, h("span", { class: "t1" }, x.m.name), h("span", { class: "t2" }, x.items.map(i => qLabel(i.q)).join(", "))), h("span", { class: "amt neg" }, fmt(x.sum)),
         S.owner ? h("span", { class: "ic", style: "width:32px;height:32px;border-radius:10px", title: "Erinnerung" }, icon("bell")) : null];
       return S.owner ? h("button", { class: "item", type: "button", "aria-label": `Erinnerung an ${x.m.name} vorbereiten`, onclick: () => openReminder(x.m) }, inner) : h("div", { class: "item" }, inner);
-    }))
+    }), debtors.length > SHORT + 1 ? h("button", { class: "more", type: "button", id: "debtorsMore", "aria-expanded": String(!!S.allDebtors), onclick: () => { S.allDebtors = !S.allDebtors; render(); } },
+      S.allDebtors ? "Weniger anzeigen" : `Alle ${debtors.length} anzeigen`) : null)
       : h("p", { class: "sub" }, isDue(quarters()[0]) ? "Alle fälligen Beiträge sind bezahlt." : `Die ersten Beiträge werden am ${fmtDate(qStartISO(quarters()[0]))} fällig.`));
 
   const byCat = CAT_OUT.map(c => ({ c, v: sumOf("out", t => t.category === c) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);

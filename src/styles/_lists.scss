@@ -23,3 +23,7 @@ button.item:hover{background:var(--surface-2)}
 .history .item.hist .t2{white-space:normal}
 .history .item.hist .change{font-variant-numeric:tabular-nums}
 .history .item.hist .btn{align-self:center}
+
+// „Alle anzeigen“ unter einer gekürzten Liste
+.list .more{display:block;width:100%;margin-top:4px;padding:12px;border:0;border-radius:10px;background:transparent;color:var(--bar-fill);font:600 .9rem var(--font-body);cursor:pointer}
+.list .more:hover{background:var(--surface-2)}

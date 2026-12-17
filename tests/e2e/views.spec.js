@@ -1,5 +1,5 @@
 // Alle Ansichten laden ohne Fehler, Rollen sehen nur, was sie dürfen.
-import { test, expect, go } from "./fixtures.js";
+import { test, expect, go, seed } from "./fixtures.js";
 
 const VIEWS = ["Übersicht", "Beiträge", "Buchungen", "Bericht", "Mitglieder"];
 
@@ -52,4 +52,23 @@ test("Bericht: offene Beiträge je Person zusammengefasst, auch im Text", async 
   const text = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\u00a0/g, " "); // Beträge haben ein geschütztes Leerzeichen vor €
   expect(text).toContain("  Beispiel, Jan-Ole: 60,00 € (Q1 2027, Q2 2027)");
   expect(text.match(/Beispiel, Jan-Ole/g)).toHaveLength(1);
+});
+
+test("Übersicht: lange Schuldnerliste zugeklappt, aufklappbar", async ({ page, openApp }) => {
+  const data = seed();
+  for (let i = 0; i < 6; i++) data.members["n" + i] = { firstName: "Vorname" + i, lastName: "Name" + i, name: `Name${i}, Vorname${i}`, joinQuarter: "2027-Q1", leaveQuarter: null, created: 10 + i };
+  await openApp({ data });
+  const items = page.locator("#debtors .item");
+  await expect(items).toHaveCount(5);
+  await page.locator("#debtorsMore").click();
+  await expect(items).toHaveCount(9);
+  await expect(page.locator("#debtorsMore")).toHaveText("Weniger anzeigen");
+  await page.locator("#debtorsMore").click();
+  await expect(items).toHaveCount(5);
+});
+
+test("Übersicht: kurze Schuldnerliste ohne Aufklappen", async ({ page, openApp }) => {
+  await openApp();
+  await expect(page.locator("#debtors .item")).toHaveCount(3);
+  await expect(page.locator("#debtorsMore")).toHaveCount(0);
 });

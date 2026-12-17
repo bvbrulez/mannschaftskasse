@@ -177,7 +177,7 @@ Summe aus Bankkonto und PayPal in großer Schrift. Darunter ein Balken mit der A
 - Beim Kassenwart: Knöpfe „Ausgabe“ und „Einnahme“ sowie der Hinweis **„n Ausgaben ohne Beleg“**. Ein Tippen darauf öffnet die Buchungen, gefiltert auf Ausgaben ohne Beleg.
 
 **Wer muss noch zahlen?**
-Alle Mitglieder mit offenen Beiträgen, sortiert nach Höhe, jeweils mit den offenen Quartalen. Der Kassenwart öffnet per Tippen die [Zahlungserinnerung](#10-zahlungserinnerung).
+Alle Mitglieder mit offenen Beiträgen, sortiert nach Höhe, jeweils mit den offenen Quartalen. Der Kassenwart öffnet per Tippen die [Zahlungserinnerung](#10-zahlungserinnerung). Bei mehr als sechs Mitgliedern zeigt die Karte zunächst die fünf mit den höchsten Beträgen; **Alle n anzeigen** klappt die Liste auf, **Weniger anzeigen** wieder zu.
 
 **Ausgaben nach Kategorie**
 Balken pro Kategorie, größte zuerst.
