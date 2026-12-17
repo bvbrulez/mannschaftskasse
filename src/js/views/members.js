@@ -1,6 +1,6 @@
 // Ansicht Mitglieder
 import { phoneOf } from "../core/private.js";
-import { focusQuarter } from "../core/calc.js";
+import { focusQuarter, openByMember } from "../core/calc.js";
 import { fmt, fmtDate, qLabel } from "../core/format.js";
 import { avInit, displayName, sortedMembers, splitName } from "../core/names.js";
 import { S, toast } from "../core/state.js";
@@ -13,14 +13,16 @@ import { showErr, writeErr } from "./settings.js";
 export function viewMembers() {
   const ms = sortedMembers();
   const cur = focusQuarter();
+  const open = new Map(openByMember().map(x => [x.m.id, x.sum])); // fällige, noch nicht bezahlte Beiträge
   const list = ms.length ? h("div", { class: "list" }, ms.map(m => {
-    const paid = S.tx.filter(t => t.memberId === m.id && t.type === "in").reduce((a, t) => a + t.amount, 0);
+    const owes = open.get(m.id) || 0;
     const status = m.leaveQuarter ? (m.leaveQuarter < cur ? `ausgetreten nach ${qLabel(m.leaveQuarter)}` : `zahlt bis ${qLabel(m.leaveQuarter)}`) : `zahlt ab ${qLabel(m.joinQuarter)}`;
     const bl = birthdayLabel(m), phone = S.owner ? phoneOf(m) : null;
     const facts = [bl, m.leaveQuarter || !bl ? status : null].filter(Boolean).join(" · ");
     const inner = [h("div", { class: "ic av" + (m.jersey != null ? " jersey" : ""), title: m.jersey != null ? "Trikotnummer" : null }, m.jersey != null ? String(m.jersey) : avInit(m)),
       h("div", { class: "txt" }, h("span", { class: "t1" }, m.name), h("span", { class: "t2" }, facts), phone ? h("span", { class: "t2" }, phone) : null),
-      h("div", { style: "display:grid;text-align:right" }, h("span", { class: "amt" }, fmt(paid)), h("span", { class: "t2 sub" }, "bezahlt"))];
+      owes ? h("div", { class: "due", style: "display:grid;text-align:right" }, h("span", { class: "amt neg" }, fmt(owes)), h("span", { class: "t2 sub" }, "offen"))
+        : h("span", { class: "pill paid due" }, "✓ nichts offen")];
     return S.owner ? h("button", { class: "item", type: "button", onclick: () => openMember(m) }, inner) : h("button", { class: "item", type: "button", onclick: () => showMember(m) }, inner);
   })) : h("div", { class: "empty" }, S.owner ? "Noch keine Mitglieder. Füge unten alle Namen auf einmal ein, einen pro Zeile." : "Noch keine Mitglieder eingetragen.");
   const out = [h("section", { class: "card" }, h("div", { class: "card-h" }, h("h2", null, "Mitglieder"), h("span", { class: "sub" }, `${ms.length} im Team`),

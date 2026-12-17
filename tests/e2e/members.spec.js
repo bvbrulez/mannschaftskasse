@@ -1,5 +1,5 @@
 // Mitglieder: Namen, persönliche Daten nur für den Kassenwart, Löschen mit Rückgängig.
-import { test, expect, go, store } from "./fixtures.js";
+import { test, expect, go, store, seed } from "./fixtures.js";
 
 test("Kassenwart sieht Geburtsdatum und Telefon; gespeichert wird privat", async ({ page, openApp }) => {
   await openApp({ view: "mitglieder" });
@@ -64,4 +64,15 @@ test("Mitglied mit Buchungen: erst Warnung, dann löschen", async ({ page, openA
   await expect(page.locator("dialog .banner")).toContainText("hat Buchungen");
   await page.getByRole("button", { name: "Trotzdem löschen" }).click();
   await expect(page.locator("#toast")).toContainText("Mitglied gelöscht");
+});
+
+test("Liste zeigt je Mitglied, was offen ist, statt der bezahlten Summe", async ({ page, openApp }) => {
+  const data = seed();
+  data.tx.t3 = { type: "in", amount: 3000, date: "2027-04-02", account: "bank", category: "Mitgliedsbeitrag", memberId: "m1", quarter: "2027-Q2", note: "Beitrag Q2", created: 3 };
+  await openApp({ view: "mitglieder", data });
+  const row = name => page.locator("#view .item", { hasText: name }).first();
+  await expect(row("Muster, Anton").locator(".due")).toHaveText("✓ nichts offen");            // Q1 und Q2 bezahlt
+  await expect(row("Beispiel, Jan-Ole").locator(".due")).toContainText("60,00 €");          // Q1 und Q2 offen
+  await expect(row("Beispiel, Jan-Ole").locator(".due")).toContainText("offen");
+  await expect(page.locator("#view")).not.toContainText("bezahlt");
 });

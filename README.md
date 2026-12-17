@@ -325,7 +325,7 @@ Pro Mitglied:
 - Kreis mit der **Trikotnummer** (goldener Rand) oder, ohne Nummer, mit den **Initialen** (Vorname + Nachname, z. B. „AB“)
 - Geburtstag: beim Kassenwart „geb. 14.03.1975“, bei den Prinzen nur „Geburtstag 14.03.“; dazu Eintritts- bzw. Austrittsstatus
 - Telefonnummer in einer eigenen Zeile (nur beim Kassenwart)
-- Rechts die Summe aller Einnahmen dieses Mitglieds
+- Rechts, was dieses Mitglied noch schuldet: die Summe aller fälligen, nicht bezahlten Beiträge in Orange mit „offen“, sonst grün „✓ nichts offen“. Künftige Quartale zählen nicht mit. Die einzelnen Quartale stehen in der Ansicht **Beiträge**.
 
 ### Nächste Geburtstage
 Eine eigene Karte zeigt alle Geburtstage der nächsten 60 Tage mit „heute“, „morgen“ oder „in n Tagen“; der Kassenwart sieht zusätzlich das neue Alter. Ausgetretene Mitglieder erscheinen dort nicht. Wer am 29. Februar Geburtstag hat, erscheint in anderen Jahren am 28. Februar.
