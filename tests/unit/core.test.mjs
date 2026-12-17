@@ -3,7 +3,7 @@
 import { test, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { S } from "../../src/js/core/state.js";
-import { feeStatus, firstChangeableQuarter, focusQuarter, isDue, memberOwes, openByMember, openDues, quarters, sumOf } from "../../src/js/core/calc.js";
+import { feeStatus, firstChangeableQuarter, firstUnpaidQuarter, focusQuarter, isDue, memberOwes, openByMember, openDues, quarters, sumOf } from "../../src/js/core/calc.js";
 import { centsToInput, fmtDate, qStartISO, toCents, todayISO } from "../../src/js/core/format.js";
 import { avInit, displayName, fullName, memberName, sortedMembers } from "../../src/js/core/names.js";
 import { birthdayOf, phoneOf, privOf } from "../../src/js/core/private.js";
@@ -146,4 +146,16 @@ test("Private Daten: aus „private“, sonst alte Felder am Mitglied", () => {
   assert.equal(phoneOf(m), "0172");
   assert.equal(birthdayOf({ id: "x", birthday: "12-24" }), "12-24");
   assert.equal(birthdayOf({ id: "y" }), null);
+});
+
+test("Nachzahlung: ältestes nicht bezahltes Quartal, sonst das nächste künftige", () => {
+  const [a, b] = S.members;
+  assert.equal(firstUnpaidQuarter(a), "2027-Q1");
+  S.tx = [fee("a", "2027-Q1", 1000)];
+  assert.equal(firstUnpaidQuarter(a), "2027-Q1");                 // Teilzahlung: Rest fehlt noch
+  S.tx = [fee("a", "2027-Q1"), fee("a", "2027-Q2")];
+  assert.equal(firstUnpaidQuarter(a), "2027-Q3");                 // alles Fällige bezahlt: Vorauszahlung
+  assert.equal(firstUnpaidQuarter(b), "2027-Q2");                 // vor dem Eintritt nichts
+  b.leaveQuarter = "2027-Q1";
+  assert.equal(firstUnpaidQuarter(b), null);
 });

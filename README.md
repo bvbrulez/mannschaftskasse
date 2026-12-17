@@ -267,6 +267,7 @@ Oben wählt man die Art: **Einnahme · Ausgabe · Umbuchung**. Darunter steht de
 - Beträge mit Komma oder Punkt, z. B. `45,50` oder `45.50`
 - Der Empfänger schlägt bereits verwendete Empfänger vor
 - Bleibt bei einem Mitgliedsbeitrag die Beschreibung leer, entsteht automatisch „Beitrag Anton Muster · Q1 2027“
+- **Nachzahlungen:** Bei einem neuen Mitgliedsbeitrag ist als „Für Quartal“ das **älteste noch nicht bezahlte Quartal** des Mitglieds vorgewählt, nicht das laufende, und als Betrag dessen Rest. Zahlt Jan-Ole im Mai den Beitrag für Q1, steht Q1 also schon richtig da; nach dem Speichern ist Q1 rückwirkend „✓ bezahlt“. Wechselt man das Mitglied, folgen Quartal und Betrag; hat man eines davon selbst geändert, bleibt es. In der Auswahl steht bei jedem Quartal sein Stand („Q1 2027 · offen“, „· 20,00 € offen“, „· bezahlt“, „· nicht pflichtig“), darunter alle offenen Quartale („Offen: Q1 2027, Q2 2027“). Ist nichts offen, ist das nächste künftige Quartal vorgewählt (Vorauszahlung).
 - Ein Datum vor dem Start lehnt die App ab: „Frühere Beträge gehören in den Anfangsstand.“
 
 **Löschen:** „Löschen“ entfernt die Buchung sofort, ohne Rückfrage. 6 Sekunden lang lässt sie sich mit **„Rückgängig“** wiederherstellen. Erst danach werden ihre Belege endgültig gelöscht.
@@ -472,7 +473,7 @@ Ein Mitglied zahlt für ein Quartal, wenn das Quartal zwischen „Zahlt ab“ un
 Der Beitrag aus dem Beitragsverlauf, dessen „ab“-Quartal zuletzt vor oder in diesem Quartal liegt. Übersicht, Beiträge, Erinnerungen und Kassenbericht rechnen immer mit dem Beitrag des jeweiligen Quartals.
 
 **Bezahlt**
-Summe aller Einnahmen der Kategorie Mitgliedsbeitrag für dieses Mitglied und dieses Quartal. Mehrere Teilzahlungen werden addiert. Entscheidend ist das Feld „Für Quartal“, nicht das Buchungsdatum. Eine Zahlung im März für Q2 zählt also für Q2.
+Summe aller Einnahmen der Kategorie Mitgliedsbeitrag für dieses Mitglied und dieses Quartal. Mehrere Teilzahlungen werden addiert. Entscheidend ist das Feld „Für Quartal“, nicht das Buchungsdatum. Eine Zahlung im März für Q2 zählt also für Q2, und eine verspätete Zahlung im August für Q1 macht Q1 rückwirkend bezahlt. Im Kassenstand und in den Quartalsauswertungen zählt dagegen das Buchungsdatum, also der Tag, an dem das Geld tatsächlich kam.
 
 **Offen**
 Beitrag des Quartals minus bezahlt, für jedes fällige und beitragspflichtige Quartal, sofern größer als 0.

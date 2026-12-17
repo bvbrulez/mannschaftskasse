@@ -153,3 +153,45 @@ test("Prinz: Beiträge nicht antippbar, bei Buchungen nur Belege ansehen", async
   await expect(page.getByRole("button", { name: "CSV" })).toHaveCount(0);
   await expect(page.locator("#fab")).toBeHidden();
 });
+
+test("Nachzahlung über „+“: ältestes offenes Quartal ist vorgewählt und wird rückwirkend bezahlt", async ({ page, openApp }, info) => {
+  await openApp({ view: "buchungen" });
+  await newTx(page, "in");
+  await page.locator("#txCat").selectOption("Mitgliedsbeitrag");
+  await page.locator("#txMem").selectOption("m2");                        // Jan-Ole: Q1 und Q2 offen
+  await expect(page.locator("#txQ")).toHaveValue("2027-Q1");             // nicht das laufende Q2
+  await expect(page.locator("#txAmount")).toHaveValue("30,00");
+  await expect(page.locator("#txQHint")).toHaveText("Offen: Q1 2027, Q2 2027");
+  await expect(page.locator("#txQ option:checked")).toHaveText("Q1 2027 · offen");
+  await page.locator("#txMem").selectOption("m1");                        // Anton: Q1 bezahlt, Q2 offen
+  await expect(page.locator("#txQ")).toHaveValue("2027-Q2");
+  await expect(page.locator("#txQ option[value='2027-Q1']")).toHaveText("Q1 2027 · bezahlt");
+  await page.locator("#txMem").selectOption("m2");
+  await save(page);
+  await expect(page.locator("dialog[open]")).toHaveCount(0);
+  const t = (await txs(page)).find(x => x.memberId === "m2");
+  expect(t).toMatchObject({ quarter: "2027-Q1", date: "2027-05-10", amount: 3000 });   // gezahlt im Mai, gilt für Q1
+  await go(page, "Beiträge");
+  await page.locator(".chips button", { hasText: "Q1 2027" }).click();
+  if (info.project.name === "handy") await expect(page.locator(".dues-mobile .item", { hasText: "Beispiel, Jan-Ole" }).locator(".pill")).toHaveText("✓ bezahlt");
+  else await expect(page.getByRole("button", { name: "Beispiel, Jan-Ole, Q1 2027: ✓ bezahlt" })).toBeVisible();
+});
+
+test("Teilzahlung: vorgeschlagen wird der Rest; selbst gewähltes Quartal und eigener Betrag bleiben", async ({ page, openApp }) => {
+  const data = seed();
+  data.tx.t3 = { type: "in", amount: 1000, date: "2027-02-01", account: "bank", category: "Mitgliedsbeitrag", memberId: "m2", quarter: "2027-Q1", note: "Teil", created: 3 };
+  await openApp({ view: "buchungen", data });
+  await newTx(page, "in");
+  await page.locator("#txCat").selectOption("Mitgliedsbeitrag");
+  await page.locator("#txMem").selectOption("m2");
+  await expect(page.locator("#txQ")).toHaveValue("2027-Q1");
+  await expect(page.locator("#txAmount")).toHaveValue("20,00");
+  await expect(page.locator("#txQ option:checked")).toHaveText(/^Q1 2027 · 20,00\s€ offen$/);
+  await page.locator("#txQ").selectOption("2027-Q2");
+  await page.locator("#txAmount").fill("15");
+  await page.locator("#txMem").selectOption("m3");                        // Wechsel überschreibt die eigene Wahl nicht
+  await expect(page.locator("#txQ")).toHaveValue("2027-Q2");
+  await expect(page.locator("#txAmount")).toHaveValue("15");
+  await page.locator('.seg button[data-t="out"]').click();
+  await expect(page.locator("#txAmount")).toHaveValue("15");              // selbst getippt: bleibt
+});

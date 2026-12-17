@@ -1,7 +1,7 @@
 // Buchung erfassen und bearbeiten
-import { focusQuarter, quarters } from "../core/calc.js";
+import { feeFor, feeStatus, firstUnpaidQuarter, focusQuarter, isDue, memberOwes, paidFor, quarters } from "../core/calc.js";
 import { ACCOUNTS, CAT_IN, CAT_OUT } from "../core/constants.js";
-import { centsToInput, fmtDate, qLabel, qStartISO, toCents, todayISO } from "../core/format.js";
+import { centsToInput, fmt, fmtDate, qLabel, qStartISO, toCents, todayISO } from "../core/format.js";
 import { fullName, memberName, sortedMembers } from "../core/names.js";
 import { S, toast } from "../core/state.js";
 import { removeWithUndo } from "../core/undo.js";
@@ -35,7 +35,30 @@ export function openTx(t) {
   const toWrap = h("label", { class: "f" }, "Auf Konto", toAcc);
   const catWrap = h("label", { class: "f" }, "Kategorie", cat);
   const memWrap = h("label", { class: "f" }, "Mitglied", mem);
-  const qWrap = h("label", { class: "f" }, "Für Quartal", qSel);
+  const qHint = h("span", { class: "sub", id: "txQHint" });
+  const qWrap = h("label", { class: "f" }, "Für Quartal", qSel, qHint);
+  // Neue Beitragsbuchung: Quartal und Betrag folgen dem Mitglied (ältestes offenes Quartal, dessen Rest),
+  // bis man sie selbst ändert. Beim Bearbeiten und bei vorgegebenem Quartal bleibt alles, wie es ist.
+  let autoQ = !editing && !t.quarter, autoAmt = !editing && !t.amount;
+  const memberSel = () => S.members.find(x => x.id === mem.value);
+  function syncFee() {
+    const m = memberSel();
+    if (!m) { qHint.textContent = ""; return; }
+    if (autoQ) { const q = firstUnpaidQuarter(m); if (q) qSel.value = q; }
+    // Stand je Quartal in der Auswahl (beim Bearbeiten ohne diese Buchung gerechnet)
+    for (const o of qSel.options) {
+      const q = o.value, paid = paidFor(m.id, q) - (editing && t.memberId === m.id && t.quarter === q ? t.amount : 0), fee = feeFor(q);
+      o.textContent = qLabel(q) + (!memberOwes(m, q) ? " · nicht pflichtig" : paid >= fee ? " · bezahlt" : paid > 0 ? ` · ${fmt(fee - paid)} offen` : isDue(q) ? " · offen" : "");
+    }
+    const open = quarters().filter(q => isDue(q) && memberOwes(m, q) && paidFor(m.id, q) < feeFor(q));
+    const st = feeStatus(m, qSel.value);
+    qHint.textContent = !editing && st.cls === "paid" ? `${qLabel(qSel.value)} ist schon bezahlt.`
+      : open.length ? `Offen: ${open.map(qLabel).join(", ")}` : "Keine offenen Beiträge.";
+    if (autoAmt) { const rest = feeFor(qSel.value) - paidFor(m.id, qSel.value); amount.value = rest > 0 ? centsToInput(rest) : ""; }
+  }
+  mem.addEventListener("change", syncFee);
+  qSel.addEventListener("change", () => { autoQ = false; syncFee(); });
+  amount.addEventListener("input", () => { autoAmt = false; });
   const seg = h("div", { class: "seg", role: "group", "aria-label": "Art der Buchung" });
 
   // Belege: werden sofort hochgeladen; ohne Speichern werden neue wieder gelöscht.
@@ -82,6 +105,7 @@ export function openTx(t) {
     rcWrap.hidden = type === "transfer";
     const isFee = type === "in" && cat.value === "Mitgliedsbeitrag";
     memWrap.hidden = qWrap.hidden = !isFee;
+    if (isFee) syncFee(); else if (autoAmt) amount.value = "";   // vorgeschlagenen Beitrag nicht in andere Buchungen mitnehmen
     noteWrap.firstChild.textContent = isFee ? "Beschreibung (optional)" : "Beschreibung";
     note.placeholder = isFee ? "leer = „Beitrag Name · Quartal“" : type === "transfer" ? "z. B. PayPal-Guthaben aufs Konto" : type === "in" ? "z. B. Spende Sommerfest" : "z. B. Platzmiete März";
   }

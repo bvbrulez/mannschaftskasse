@@ -55,6 +55,11 @@ export function openByMember() {
   for (const x of openDues().who) { const e = by.get(x.m.id) || { m: x.m, items: [], sum: 0 }; e.items.push({ q: x.q, rest: x.rest }); e.sum += x.rest; by.set(x.m.id, e); }
   return [...by.values()].sort((a, b) => b.sum - a.sum || a.m.name.localeCompare(b.m.name, "de"));
 }
+/** Ältestes Quartal, in dem beim Mitglied noch etwas fehlt (fällig oder künftig). Nachzahlungen
+ *  gehören dorthin: Wer im August für Q1 zahlt, bekommt Q1 als bezahlt angerechnet. */
+export function firstUnpaidQuarter(m) {
+  return quarters().find(q => memberOwes(m, q) && paidFor(m.id, q) < feeFor(q)) || null;
+}
 export function feeStatus(m, q) {
   const fee = feeFor(q);
   if (!memberOwes(m, q)) return { cls: "none", txt: "–", p: 0 };

@@ -11,3 +11,4 @@ textarea{min-height:160px;resize:vertical}
 .seg button[aria-pressed="true"][data-t="out"]{background:var(--bad-bg);color:var(--bad)}
 .seg button[aria-pressed="true"][data-t="transfer"]{background:var(--surface);color:var(--fg);box-shadow:var(--shadow)}
 .amount-in{font:600 1.7rem var(--font-display);letter-spacing:-.02em;text-align:right;padding:8px 14px}
+.f #txQHint{font-weight:400;color:var(--muted);font-size:.82rem}
