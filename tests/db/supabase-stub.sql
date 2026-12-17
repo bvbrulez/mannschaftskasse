@@ -1,5 +1,5 @@
 -- Nachbau der Teile von Supabase, auf die sich die Migrationen stützen, für die Tests in PGlite.
--- Rollen, auth.jwt()/auth.uid() aus request.jwt.claims, storage.buckets/objects, die Realtime-Publikation
+-- Rollen, auth.users, auth.jwt()/auth.uid() aus request.jwt.claims, storage.buckets/objects, die Realtime-Publikation
 -- und die Standardrechte, die Supabase neuen Tabellen und Funktionen im Schema public gibt.
 
 create role anon nologin;
@@ -13,6 +13,7 @@ alter default privileges in schema public grant all on sequences to anon, authen
 
 create schema auth;
 grant usage on schema auth to anon, authenticated, service_role;
+create table auth.users (id uuid primary key, email text unique);
 create function auth.jwt() returns jsonb language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb
 $$;

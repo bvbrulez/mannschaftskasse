@@ -597,7 +597,8 @@ src/
 supabase/
 ├── migrations/                Datenbank der Pages-Variante, in Reihenfolge ausführen
 │   ├── 20261214000000_grundschema.sql            Tabellen, Zugriffsregeln, Beleg-Speicher
-│   └── 20261216000000_protokoll_und_regeln.sql   Änderungsprotokoll, Zeitstempel, Regeln überarbeitet
+│   ├── 20261216000000_protokoll_und_regeln.sql   Änderungsprotokoll, Zeitstempel, Regeln überarbeitet
+│   └── 20261217000000_rollen_ueber_benutzer_id.sql  Rolle hängt am Konto statt an der E-Mail-Adresse
 └── konten.sql                 Rollen der beiden Konten (Kassenwart-Adresse vor dem Ausführen eintragen)
 config/
 └── supabase.json              Supabase-Adresse und öffentlicher Schlüssel (für die Pages-Variante)
@@ -705,9 +706,10 @@ Die Pages-Variante ist eine normale Webseite. Daten, Anmeldung und Belege liegen
 
 ### Einmalige Einrichtung
 
-1. **Datenbank anlegen:** Im Supabase-Dashboard **SQL Editor → New query**. Nacheinander jede Datei aus `supabase/migrations/` einfügen und mit **Run** ausführen, in der Reihenfolge der Dateinamen. Zum Schluss `supabase/konten.sql`: dort `KASSENWART-EMAIL` durch die E-Mail-Adresse des Kassenwarts ersetzen, **Run**.
+1. **Datenbank anlegen:** Im Supabase-Dashboard **SQL Editor → New query**. Nacheinander jede Datei aus `supabase/migrations/` einfügen und mit **Run** ausführen, in der Reihenfolge der Dateinamen. Zum Schluss, **erst nach Schritt 2**, `supabase/konten.sql`: dort `KASSENWART-EMAIL` durch die E-Mail-Adresse des Kassenwarts ersetzen, **Run**.
    Das legt die Tabellen `roles`, `docs` und `docs_history` an, außerdem die Zugriffsregeln, die Live-Aktualisierung und den nicht öffentlichen Beleg-Speicher `belege`, und ordnet den beiden Konten ihre Rolle zu. Die Kassenwart-Adresse steht bewusst nicht im Repository, weil es öffentlich ist. Einen Wechsel des Kassenwarts beschreibt der Kommentar am Ende von `konten.sql`.
-   Alle Dateien lassen sich gefahrlos erneut ausführen. **Neue Migration** (später hinzugekommene Datei): nur diese eine Datei im SQL Editor ausführen, dann ist die Datenbank auf dem Stand des Repositorys. Welche Migrationen schon drin sind, verrät der Kopfkommentar jeder Datei: was dort als „Neu“ steht, ist in der Datenbank zu sehen (z. B. die Tabelle `docs_history`).
+   `konten.sql` sucht zu jeder Adresse das Konto aus Schritt 2 heraus und zeigt am Ende, ob das geklappt hat (`verknuepft`). Steht dort `false`, das Konto anlegen und `konten.sql` noch einmal ausführen.
+   Alle Dateien lassen sich gefahrlos erneut ausführen, solange danach auch alle späteren Migrationen noch einmal laufen; eine ältere Datei allein würde frühere Regeln zurückbringen. **Neue Migration** (später hinzugekommene Datei): nur diese eine Datei im SQL Editor ausführen, dann ist die Datenbank auf dem Stand des Repositorys. Welche Migrationen schon drin sind, verrät der Kopfkommentar jeder Datei: was dort als „Neu“ steht, ist in der Datenbank zu sehen (z. B. die Tabelle `docs_history`).
 2. **Konten anlegen:** **Authentication → Users → Add user → Create new user**, jeweils mit **Auto Confirm User**:
    - die E-Mail-Adresse des Kassenwarts mit einem eigenen, starken Passwort
    - `reader@uhc-prinzen.de` mit dem gemeinsamen Lesepasswort
@@ -756,6 +758,8 @@ where collection = 'tx' and doc_id = '<id>' order by at;
 ```
 
 Auch den Zeitstempel `updated_at` setzt die Datenbank, nicht mehr die Uhr des Geräts.
+
+**Rolle und Konto:** Die Rolle hängt am Supabase-Konto (Benutzer-ID), nicht an der E-Mail-Adresse. Ändert jemand die Adresse eines Kontos, behält es seine Rolle; ein anderes Konto bekommt durch eine passende Adresse keine Rechte. Wird ein Konto gelöscht, verliert sein Eintrag in `roles` die Wirkung.
 
 **Zum Lesekonto:** Alle Prinzen teilen sich ein Passwort, und die Seite ist öffentlich erreichbar. Wer die Zugangsdaten kennt oder errät, sieht die ganze Kasse (außer Geburtsjahr und Telefon). Ein langes Passwort schützt deutlich besser als ein kurzes. Außerdem kann jedes angemeldete Konto bei Supabase sein eigenes Passwort ändern; ändert jemand das Lesepasswort, setzt der Kassenwart es unter **Authentication → Users** zurück. Wenn das Lesepasswort an jemanden gelangt ist, der es nicht haben soll: dort ändern und neu verteilen.
 

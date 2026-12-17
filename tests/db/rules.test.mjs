@@ -33,6 +33,7 @@ const ids = rows => rows.map(r => `${r.collection}/${r.id}`).sort();
 before(async () => {
   db = new PGlite();
   await db.exec(read("tests/db/supabase-stub.sql"));
+  for (const u of [KASSE, PRINZ, FREMD]) await db.query(`insert into auth.users (id, email) values ($1, $2)`, [u.sub, u.email]);
   for (let i = 0; i < 2; i++) for (const f of migrations) await db.exec(read(`supabase/migrations/${f}`));
   await db.exec(konten.replace("'KASSENWART-EMAIL'", `'${KASSE.email}'`));
   await db.exec(`insert into storage.objects (bucket_id, name) values ('belege', 'a.jpg')`);
@@ -114,4 +115,44 @@ test("Änderungsprotokoll: jede Änderung mit Konto, nur für den Kassenwart les
   await denied(as(KASSE, `delete from public.docs_history`), "Protokoll nicht löschbar");
   await denied(as(KASSE, `update public.docs_history set actor_email = 'x'`), "Protokoll nicht änderbar");
   await denied(as(KASSE, `select public.docs_log()`), "Trigger-Funktion nicht direkt aufrufbar");
+});
+
+test("Rolle hängt am Konto: E-Mail-Wechsel sperrt niemanden aus, fremde Adresse im Token bringt nichts", async () => {
+  // Das Lesekonto ändert seine Adresse (wie per supabase.auth.updateUser({ email }))
+  const neu = { ...PRINZ, email: "andere@example.de" };
+  await db.query(`update auth.users set email = $1 where id = $2`, [neu.email, PRINZ.sub]);
+  assert.deepEqual(await as(neu, `select public.my_role() r`), [{ r: "prinz" }]);
+  assert.equal((await as(neu, `select * from public.docs`)).length, 3);
+  assert.deepEqual(await as(neu, `select role from public.roles`), [{ role: "prinz" }]);
+  await db.query(`update auth.users set email = $1 where id = $2`, [PRINZ.email, PRINZ.sub]);
+
+  // Fremdes Konto mit der Kassenwart-Adresse im Token: keine Rolle
+  const falsch = { ...FREMD, email: KASSE.email };
+  assert.deepEqual(await as(falsch, `select public.my_role() r`), [{ r: null }]);
+  assert.deepEqual(await as(falsch, `select * from public.docs`), []);
+});
+
+test("Konten-Skript verknüpft Konten, auch wenn sie erst später angelegt werden", async () => {
+  const spaet = { sub: "44444444-4444-4444-8444-444444444444", email: "spaet@example.de", role: "authenticated" };
+  await db.exec(`insert into public.roles (email, role) values ('${spaet.email}', 'prinz')`);
+  assert.deepEqual((await db.query(`select user_id from public.roles where email = $1`, [spaet.email])).rows, [{ user_id: null }]);
+  assert.deepEqual(await as(spaet, `select public.my_role() r`), [{ r: null }], "ohne Konto keine Rolle");
+
+  await db.query(`insert into auth.users (id, email) values ($1, $2)`, [spaet.sub, spaet.email]);
+  await db.exec(`insert into public.roles (email, role) values ('${spaet.email}', 'prinz') on conflict (email) do update set role = excluded.role`);
+  assert.deepEqual(await as(spaet, `select public.my_role() r`), [{ r: "prinz" }]);
+
+  // Adresse in roles ändern: Verknüpfung folgt der neuen Adresse
+  await db.exec(`update public.roles set email = '${FREMD.email}' where email = '${spaet.email}'`);
+  assert.deepEqual(await as(spaet, `select public.my_role() r`), [{ r: null }]);
+  assert.deepEqual(await as(FREMD, `select public.my_role() r`), [{ r: "prinz" }]);
+  await db.exec(`delete from public.roles where email = '${FREMD.email}'`);
+
+  // Konto gelöscht: Rolle bleibt eingetragen, wirkt aber nicht mehr
+  await db.query(`delete from auth.users where id = $1`, [spaet.sub]);
+  assert.equal((await db.query(`select count(*)::int n from public.roles`)).rows[0].n, 2);
+});
+
+test("Verknüpfungs-Funktion ist nicht direkt aufrufbar", async () => {
+  await denied(as(KASSE, `select public.roles_link_user()`));
 });
