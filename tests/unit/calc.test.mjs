@@ -3,7 +3,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { S } from "../../src/js/core/state.js";
 import { balances, feeFor, feeHistory, feeStatus, openDues, paidFor } from "../../src/js/core/calc.js";
-import { qLabel, qNext, qOf, toCents } from "../../src/js/core/format.js";
+import { fmt, qLabel, qNext, qOf, toCents } from "../../src/js/core/format.js";
 import { splitName } from "../../src/js/core/names.js";
 
 beforeEach(() => {
@@ -56,4 +56,11 @@ test("Offene Beiträge zählen nur begonnene Quartale", () => {
   const sum = openDues().sum;
   // Hängt vom heutigen Datum ab: vor 2027 ist nichts fällig, danach mindestens Q1
   if (new Date() < new Date("2027-01-01")) assert.equal(sum, 0); else assert.ok(sum >= 3000);
+});
+
+test("Beträge: echtes Minuszeichen, gleiche Breite wie Plus", () => {
+  assert.equal(fmt(-14500), "−145,00\u00a0€");
+  assert.equal(fmt(14500), "145,00\u00a0€");
+  assert.equal(fmt(0), "0,00\u00a0€");
+  assert.equal(fmt(-5), "−0,05\u00a0€");
 });

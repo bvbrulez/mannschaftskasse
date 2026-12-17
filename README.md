@@ -439,6 +439,8 @@ Nur für den Kassenwart. Auf dem Handy unter **„Mehr“**.
 
 ## 13. Rechenregeln
 
+**Beträge** stehen überall im deutschen Format mit zwei Nachkommastellen („1.325,00 €“). Negative Beträge bekommen ein echtes Minuszeichen („−145,00 €“), damit Plus und Minus gleich breit sind und Spalten bündig stehen. Nur der CSV-Export nutzt das normale Minus, damit Tabellenprogramme die Zahl erkennen.
+
 **Quartale**
 Q1 = Januar bis März, Q2 = April bis Juni, Q3 = Juli bis September, Q4 = Oktober bis Dezember. Angezeigt werden alle Quartale vom Startquartal bis mindestens drei Quartale danach, später bis zum aktuellen Quartal.
 

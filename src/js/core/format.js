@@ -1,7 +1,8 @@
 // Geld, Datum und Quartale formatieren und umrechnen
 
 export const eur = new Intl.NumberFormat("de-DE", { style: "currency", currency: "EUR" });
-export const fmt = c => eur.format((c || 0) / 100);
+// Negative Beträge mit echtem Minuszeichen (−), wie die Vorzeichen in den Listen; Intl liefert einen kurzen Bindestrich
+export const fmt = c => eur.format((c || 0) / 100).replace(/^-/, "−");
 export const fmtDate = d => { const [y, m, dd] = String(d || "").split("-"); return dd ? `${dd}.${m}.${y}` : ""; };
 export const todayISO = () => { const t = new Date(); return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,"0")}-${String(t.getDate()).padStart(2,"0")}`; };
 export const qOf = iso => { const [y, m] = iso.split("-").map(Number); return `${y}-Q${Math.ceil(m / 3)}`; };
