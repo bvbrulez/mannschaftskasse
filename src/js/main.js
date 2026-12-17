@@ -18,7 +18,7 @@ setupInstall();
 (async () => {
   const b = await connect().catch(() => ({}));
   S.account = b.account || null;
-  if (b.screen) { S.screen = b.screen; render(); return; }
+  if (b.screen) { S.screen = b.screen; S.badge = b.badge || null; render(); return; } // badge: Text oben rechts, z. B. „Anmeldung“
   if (!b.db) { S.dbMissing = true; render(); return; }
   const db = b.db;
   S.db = db;

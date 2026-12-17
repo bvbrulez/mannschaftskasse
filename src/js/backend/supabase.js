@@ -245,14 +245,14 @@ export async function connect() {
   if (!session) return { screen: () => loginScreen(sb), signedOut: true };
   const email = session.user.email;
   const { data: role, error } = await sb.rpc("my_role");
-  if (error) return { screen: () => messageScreen("Nicht erreichbar", "Die Kassendaten sind gerade nicht erreichbar. Lade die Seite in ein paar Minuten neu.") };
+  if (error) return { screen: () => messageScreen("Nicht erreichbar", "Die Kassendaten sind gerade nicht erreichbar. Lade die Seite in ein paar Minuten neu."), badge: "Nicht erreichbar" };
   const account = { email, logout: () => sb.auth.signOut() };
   if (!role) return { screen: () => notAllowedScreen(email, sb), account };
   const owner = role === "kassenwart";
   if (owner) {
     const mfa = await mfaState(sb);
-    if (!mfa) return { screen: () => messageScreen("Nicht erreichbar", "Die Anmeldung ist gerade nicht erreichbar. Lade die Seite in ein paar Minuten neu."), account };
-    if (mfa.level !== "aal2") return { screen: () => mfa.verified.length ? mfaCodeScreen(sb, mfa.verified[0].id) : mfaEnrollScreen(sb, mfa.stale), account };
+    if (!mfa) return { screen: () => messageScreen("Nicht erreichbar", "Die Anmeldung ist gerade nicht erreichbar. Lade die Seite in ein paar Minuten neu."), account, badge: "Nicht erreichbar" };
+    if (mfa.level !== "aal2") return { screen: () => mfa.verified.length ? mfaCodeScreen(sb, mfa.verified[0].id) : mfaEnrollScreen(sb, mfa.stale), account, badge: "Anmeldung" };
   }
   return { db: makeDb(sb), owner, dl: downloads, assets: owner ? makeAssets(sb) : null, assetUrl: makeAssetUrl(sb), account, password: owner ? makePassword(sb) : null, history: owner ? makeHistory(sb) : null };
 }

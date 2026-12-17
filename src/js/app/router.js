@@ -22,7 +22,7 @@ export function renderChrome() {
   document.querySelector(".bottomnav").hidden = !!S.screen;
   document.getElementById("teamName").textContent = S.settings?.teamName || "Wesselbleker Prinzen";
   const r = document.getElementById("role");
-  r.textContent = S.screen ? (S.account ? "Kein Zugriff" : "Nicht angemeldet") : S.owner ? "Kassenwart" : "Prinz · nur lesen";
+  r.textContent = S.screen ? (S.badge || (S.account ? "Kein Zugriff" : "Nicht angemeldet")) : S.owner ? "Kassenwart" : "Prinz · nur lesen";
   r.className = "role" + (S.owner ? " owner" : "");
   const fab = document.getElementById("fab");
   fab.hidden = !(S.owner && S.settings);

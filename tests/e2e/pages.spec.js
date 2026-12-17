@@ -125,6 +125,7 @@ test("Anmelden mit E-Mail und Passwort", async ({ page, start }) => {
 test("Angemeldet, aber ohne Rolle", async ({ page, start }) => {
   await start({ email: "fremd@example.de", role: null });
   await expect(page.getByRole("heading", { name: "Noch nicht freigeschaltet" })).toBeVisible();
+  await expect(page.locator("#role")).toHaveText("Kein Zugriff");
   await expect(page.locator("#account")).toContainText("Angemeldet als fremd@example.de");
 });
 
@@ -197,6 +198,7 @@ test("Als App installierbar: Manifest, Symbole, Hinweis fürs iPhone", async ({ 
 test("Kassenwart: nach dem Passwort den Code aus der App", async ({ page, start }) => {
   await start({ email: "kasse@example.de", role: "kassenwart", aal: "aal1" });
   await expect(page.getByRole("heading", { name: "Code eingeben" })).toBeVisible();
+  await expect(page.locator("#role")).toHaveText("Anmeldung");
   await expect(page.locator("#toptabs button")).toHaveCount(0);
   await page.locator("#mfaCode").fill("000000");
   await page.getByRole("button", { name: "Bestätigen" }).click();
@@ -209,6 +211,7 @@ test("Kassenwart: nach dem Passwort den Code aus der App", async ({ page, start 
 test("Kassenwart ohne Code: Einrichtung per QR-Code, abgebrochene Versuche werden aufgeräumt", async ({ page, start }) => {
   const log = await start({ email: "kasse@example.de", role: "kassenwart", aal: "aal1", factors: [{ id: "alt", factor_type: "totp", status: "unverified" }] });
   await expect(page.getByRole("heading", { name: "Anmeldung mit Code einrichten" })).toBeVisible();
+  await expect(page.locator("#role")).toHaveText("Anmeldung");
   await page.getByRole("button", { name: "Einrichten" }).click();
   await expect(page.getByRole("heading", { name: "Code scannen" })).toBeVisible();
   await expect(page.getByAltText("QR-Code für die Authenticator-App")).toBeVisible();
