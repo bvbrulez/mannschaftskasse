@@ -118,6 +118,27 @@ function makeAssetUrl(sb) {
   };
 }
 
+// Änderungsprotokoll (Tabelle docs_history, nur für den Kassenwart lesbar)
+function makeHistory(sb) {
+  const COLS = "id,at,op,doc_id,old_data,new_data,actor_email";
+  const rows = async q => { const { data, error } = await q; if (error) throw mapErr(error); return data; };
+  return {
+    /** Alle Änderungen an einem Dokument, neueste zuerst. */
+    list: (collection, id) => rows(sb.from("docs_history").select(COLS).eq("collection", collection).eq("doc_id", id).order("id", { ascending: false }).limit(100)),
+    /** Letzte Löschungen einer Sammlung, neueste zuerst (auch solche, die schon wiederhergestellt sind). */
+    deletions: collection => rows(sb.from("docs_history").select(COLS).eq("collection", collection).eq("op", "delete").order("id", { ascending: false }).limit(100)),
+    /** Welche dieser Belege gibt es nicht mehr im Speicher? Bei unklarer Antwort gilt ein Beleg als vorhanden. */
+    async missingReceipts(ids) {
+      const out = [];
+      for (const id of ids) {
+        const { error } = await sb.storage.from(BUCKET).createSignedUrl(id, 60);
+        if (error && (Number(error.statusCode || error.status) === 404 || /not.?found/i.test(error.message || ""))) out.push(id);
+      }
+      return out;
+    },
+  };
+}
+
 // Dateien speichern: im normalen Browser per Download-Link
 const downloads = {
   async save({ filename, data }) {
@@ -233,5 +254,5 @@ export async function connect() {
     if (!mfa) return { screen: () => messageScreen("Nicht erreichbar", "Die Anmeldung ist gerade nicht erreichbar. Lade die Seite in ein paar Minuten neu."), account };
     if (mfa.level !== "aal2") return { screen: () => mfa.verified.length ? mfaCodeScreen(sb, mfa.verified[0].id) : mfaEnrollScreen(sb, mfa.stale), account };
   }
-  return { db: makeDb(sb), owner, dl: downloads, assets: owner ? makeAssets(sb) : null, assetUrl: makeAssetUrl(sb), account, password: owner ? makePassword(sb) : null };
+  return { db: makeDb(sb), owner, dl: downloads, assets: owner ? makeAssets(sb) : null, assetUrl: makeAssetUrl(sb), account, password: owner ? makePassword(sb) : null, history: owner ? makeHistory(sb) : null };
 }

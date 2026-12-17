@@ -16,3 +16,10 @@ button.item:hover{background:var(--surface-2)}
 .item .amt{font-weight:700;white-space:nowrap;text-align:right}
 .group-h{display:flex;justify-content:space-between;gap:8px;padding:14px 4px 4px;font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 .group-h:first-child{padding-top:0}
+
+// Verlauf und gelöschte Buchungen
+.history .item.hist{align-items:flex-start;flex-wrap:wrap;gap:8px}
+.history .item.hist .txt{flex:1 1 220px}
+.history .item.hist .t2{white-space:normal}
+.history .item.hist .change{font-variant-numeric:tabular-nums}
+.history .item.hist .btn{align-self:center}

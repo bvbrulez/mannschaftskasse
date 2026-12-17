@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { backup, restore, config, keyHint } from "../../scripts/supabase-backup.mjs";
+import { backup, restore, config, keyHint, checkReceipts } from "../../scripts/supabase-backup.mjs";
 
 function fakeServer(state) {
   const seen = [];
@@ -39,7 +39,7 @@ test("Sicherung (mit Seitenweise-Lesen) und Wiederherstellung in ein leeres Proj
   const cfg = { url: "https://x.supabase.co", key: "sb_secret_test" };
   const a = fakeServer(src);
   const r = await backup(dir, cfg, a.f);
-  assert.deepEqual(r, { counts: { settings: 1, tx: 1202 }, roles: 1, history: 1, files: 1 });
+  assert.deepEqual(r, { counts: { settings: 1, tx: 1202 }, roles: 1, history: 1, files: 1, orphans: 1, missing: 0 });
   assert.ok(a.seen.every(s => !s.h.Authorization), "neuer Schlüssel nur im apikey-Header");
   const saved = JSON.parse(fs.readFileSync(path.join(dir, "kasse.json"), "utf8"));
   assert.equal(saved.docs.length, 1203);
@@ -72,4 +72,15 @@ test("Verwechselte Schlüssel werden erkannt", () => {
   assert.equal(keyHint(jwt("service_role")), null);
   assert.equal(keyHint("sb_secret_abc"), null);
   assert.match(keyHint("irgendwas"), /unbekanntes Format \(9 Zeichen/);
+});
+
+test("Belege abgleichen: verwaiste und fehlende werden gemeldet, nicht gelöscht", () => {
+  const docs = [
+    { collection: "tx", id: "t1", data: { receipts: [{ id: "a.jpg" }, { id: "weg.pdf" }] } },
+    { collection: "tx", id: "t2", data: { amount: 1 } },
+    { collection: "members", id: "m1", data: { receipts: [{ id: "x.jpg" }] } }, // nur Buchungen zählen
+  ];
+  const files = [{ name: "a.jpg" }, { name: "alt.jpg" }, { name: "x.jpg" }];
+  assert.deepEqual(checkReceipts(docs, files), { orphans: ["alt.jpg", "x.jpg"], missing: ["weg.pdf"] });
+  assert.deepEqual(checkReceipts([], []), { orphans: [], missing: [] });
 });

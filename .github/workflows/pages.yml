@@ -1,9 +1,12 @@
 name: GitHub Pages
 
 # Baut die Supabase-Variante und veröffentlicht sie auf GitHub Pages,
-# sobald auf main gepusht wird und die Tests durchlaufen.
+# aber erst, wenn der komplette Test-Lauf (test.yml: Unit-, Datenbank- und Browser-Tests)
+# für diesen Stand von main grün ist. Schlägt ein Test fehl, bleibt die alte Seite online.
 on:
-  push:
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -18,18 +21,26 @@ concurrency:
 
 jobs:
   deploy:
+    # Nur nach grünen Tests eines Pushes auf main (nicht für Pull Requests aus Forks); von Hand immer
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_branch == 'main')
     runs-on: ubuntu-latest
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # genau der getestete Stand, auch wenn inzwischen ein neuerer Push kam
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: npm run test:unit
       - run: npm run build:pages
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

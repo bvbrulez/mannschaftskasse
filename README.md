@@ -641,6 +641,12 @@ Die Browser-Tests prüfen alle Ansichten für Kassenwart und Prinz, Buchungen er
 ### Änderungen veröffentlichen
 Nach `npm run build` wird `dist/mannschaftskasse.html` über Claude Code an dieselbe Adresse veröffentlicht. Die gespeicherten Daten bleiben dabei erhalten.
 
+**Pages-Variante:** Jeder Push auf `main` startet die Tests (`test.yml`). Erst wenn **alle** grün sind (Unit, Datenbank, Browser), baut `pages.yml` genau diesen Stand und veröffentlicht ihn. Schlägt ein Test fehl, bleibt die bisherige Seite online.
+
+**Schutz von `main`** (GitHub → Settings → Branches): kein Force-Push, kein Löschen; Pull Requests brauchen grüne Tests (`test`). Direkte Pushes der Repository-Admins bleiben möglich.
+
+**Updates:** Dependabot (`.github/dependabot.yml`) schlägt montags gebündelte Updates für npm-Pakete und GitHub Actions als Pull Request vor; Sicherheitsupdates sofort. Zusammenführen, wenn die Tests grün sind.
+
 ---
 
 ## 16. Datenschutz
@@ -691,7 +697,8 @@ Nach `npm run build` wird `dist/mannschaftskasse.html` über Claude Code an dies
 | `.github/workflows/test.yml` | Tests bei jedem Push auf GitHub |
 | `supabase/migrations/`, `supabase/konten.sql` | Datenbank für die Pages-Variante |
 | `config/supabase.json` | Supabase-Adresse und öffentlicher Schlüssel |
-| `.github/workflows/pages.yml` | Veröffentlicht die Pages-Variante bei jedem Push auf `main` |
+| `.github/workflows/pages.yml` | Veröffentlicht die Pages-Variante, sobald die Tests für einen Push auf `main` grün sind |
+| `.github/dependabot.yml` | Wöchentliche Update-Vorschläge für npm und GitHub Actions |
 | `.github/workflows/keepalive.yml` | Hält das Supabase-Projekt wach (Montag und Donnerstag) |
 | `.github/workflows/backup.yml` | Verschlüsselte Sicherung aller Daten und Belege (sonntags) |
 | `scripts/supabase-backup.mjs` | Sichern und Zurückspielen |
@@ -752,7 +759,15 @@ Diese Regeln gelten in der Datenbank selbst (Row Level Security) und für den Be
 
 Jede Änderung an den Kassendaten (Buchung, Mitglied, Einstellungen, private Angaben) landet automatisch in der Tabelle `docs_history`: Zeitpunkt, Art (`insert`, `update`, `delete`), alter und neuer Stand und das Konto, das geändert hat. Das schreibt die Datenbank selbst. Die App muss nichts dafür tun und kann es nicht umgehen; niemand kann Einträge von Hand anlegen, ändern oder löschen. Lesen darf nur der Kassenwart.
 
-So lässt sich nachvollziehen, wer wann was geändert hat, und ein versehentlich gelöschter Stand zwischen zwei Sicherungen wiederfinden. Ansehen im Supabase-Dashboard unter **Table Editor → docs_history** oder im SQL Editor, z. B. alle Änderungen an einer Buchung:
+So lässt sich nachvollziehen, wer wann was geändert hat, und ein versehentlich gelöschter Stand zwischen zwei Sicherungen wiederfinden.
+
+**In der App (nur Kassenwart):**
+- **Verlauf einer Buchung:** Buchung öffnen → **Verlauf**. Jeder Eintrag zeigt Zeit, Konto und was sich geändert hat („Betrag: 100,00 € → 120,00 €“). **Diesen Stand wiederherstellen** schreibt einen früheren Stand zurück; der Hinweis unten bietet kurz **Rückgängig** an.
+- **Gelöschte Buchungen:** **Einstellungen → Gelöschte Buchungen** listet die zuletzt gelöschten Buchungen, die es nicht mehr gibt, mit **Wiederherstellen**.
+- Belege, die inzwischen endgültig gelöscht sind (das passiert einige Sekunden nach dem Löschen einer Buchung bzw. beim Entfernen aus einer Buchung), lassen sich nicht zurückholen. Die Buchung kommt dann ohne sie zurück, und der Hinweis sagt, wie viele fehlen.
+- Jede Wiederherstellung ist selbst eine Änderung und steht wieder im Verlauf.
+
+Außerhalb der App: im Supabase-Dashboard unter **Table Editor → docs_history** oder im SQL Editor, z. B. alle Änderungen an einer Buchung:
 
 ```sql
 select at, op, actor_email, old_data, new_data from public.docs_history
@@ -835,6 +850,17 @@ Danach einmal **Actions → Sicherung → Run workflow** starten und prüfen, da
    ```
 
 Ohne `--ja` spielt das Skript nichts zurück. Den geheimen Schlüssel nie in Dateien im Repository schreiben.
+
+### Belege abgleichen
+
+Bei jeder Sicherung vergleicht das Skript die Dateien im Speicher `belege` mit den Belegen in den Buchungen und meldet zwei Fälle als Warnung im Lauf (nur Anzahlen):
+
+| Meldung | Bedeutung | Was tun |
+|---|---|---|
+| *verwaist* | Datei im Speicher, die zu keiner Buchung gehört. Entsteht z. B., wenn die Seite direkt nach dem Löschen einer Buchung geschlossen wurde. | Nichts Dringendes. Die Namen stehen in der Sicherung (`kasse.json` → `receiptCheck.orphans`); bei Bedarf im Supabase-Dashboard unter **Storage → belege** löschen. |
+| *fehlen* | Eine Buchung nennt einen Beleg, den es im Speicher nicht gibt. | Buchung prüfen und den Beleg neu hochladen. Namen unter `receiptCheck.missing`. |
+
+Gelöscht wird dabei nichts.
 
 ---
 

@@ -3,6 +3,7 @@ import { go } from "../app/router.js";
 import { feeFor, feeHistory, firstChangeableQuarter, focusQuarter } from "../core/calc.js";
 import { centsToInput, fmt, qLabel, qNext, toCents } from "../core/format.js";
 import { S, toast } from "../core/state.js";
+import { openDeleted } from "../dialogs/history.js";
 import { fmtIban } from "../dialogs/reminder.js";
 import { h, icon, opt } from "../ui/dom.js";
 
@@ -51,7 +52,9 @@ export function viewSettings(first) {
   if (first) return form;
   const membersCard = h("button", { class: "card item", type: "button", style: "display:flex;padding:16px;background:var(--surface);border:0", onclick: () => go("mitglieder") },
     h("div", { class: "ic av" }, icon("users")), h("div", { class: "txt" }, h("span", { class: "t1" }, "Mitglieder verwalten"), h("span", { class: "t2" }, `${S.members.length} im Team · anlegen, bearbeiten, Austritt eintragen`)), h("span", { class: "sub" }, "›"));
-  return [membersCard, form, S.password ? accessCard() : h("section", { class: "card" }, h("h3", null, "Lesezugriff für Prinzen"),
+  const deletedCard = S.history ? h("button", { class: "card item", type: "button", id: "openDeleted", style: "display:flex;padding:16px;background:var(--surface);border:0", onclick: openDeleted },
+    h("div", { class: "ic av" }, icon("list")), h("div", { class: "txt" }, h("span", { class: "t1" }, "Gelöschte Buchungen"), h("span", { class: "t2" }, "ansehen und wiederherstellen · der Verlauf einer Buchung steht in der Buchung selbst")), h("span", { class: "sub" }, "›")) : null;
+  return [membersCard, deletedCard, form, S.password ? accessCard() : h("section", { class: "card" }, h("h3", null, "Lesezugriff für Prinzen"),
     h("p", { class: "sub" }, "Teile diese Seite über „Teilen“ und lade die Prinzen mit der Rolle „Kann ansehen“ ein. Sie melden sich mit ihrem Claude-Konto an, sehen alles und können nichts ändern. Wer nicht eingeladen oder nicht angemeldet ist, sieht keine Kassendaten."))];
 }
 // Beitragsverlauf mit Möglichkeit, eine geplante Änderung zurückzunehmen

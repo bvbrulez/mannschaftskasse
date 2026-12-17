@@ -3,7 +3,7 @@ dialog{border:0;background:var(--surface);color:var(--fg);padding:0;margin:auto 
 dialog::backdrop{background:rgba(4,18,22,.55);opacity:var(--scrim,1)}
 dialog{will-change:transform}
 dialog.dragging{user-select:none}
-dialog form{padding:8px max(18px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));display:grid;gap:14px}
+dialog form,dialog .history{padding:8px max(18px,env(safe-area-inset-right,0px)) calc(18px + env(safe-area-inset-bottom,0px)) max(18px,env(safe-area-inset-left,0px));display:grid;gap:14px}
 .grab{height:22px;margin:-8px -18px -6px;display:grid;place-items:center;touch-action:none;cursor:grab}
 .grab::before{content:"";width:40px;height:5px;border-radius:9px;background:var(--rule)}
 dialog .card-h{touch-action:pan-x}

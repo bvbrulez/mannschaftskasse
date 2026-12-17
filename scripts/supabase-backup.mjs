@@ -6,6 +6,8 @@
 // Braucht den geheimen Schlüssel in SUPABASE_SECRET_KEY (sb_secret_… oder service_role).
 // Die Adresse kommt aus SUPABASE_URL oder config/supabase.json.
 // Gibt nie Kassendaten aus, nur Anzahlen.
+// Meldet außerdem Belege, die zu keiner Buchung mehr gehören (verwaist) oder die einer Buchung fehlen;
+// gelöscht wird dabei nichts. Die Namen stehen in kasse.json unter receiptCheck.
 import fs from "node:fs";
 import path from "node:path";
 
@@ -51,6 +53,13 @@ function client({ url, key }, fetchImpl = fetch) {
 
 const ORDER = { docs: "collection,id", roles: "email", docs_history: "id" };
 
+/** Belege im Speicher mit den Belegen in den Buchungen abgleichen. */
+export function checkReceipts(docs, files) {
+  const used = new Set(docs.filter(d => d.collection === "tx").flatMap(d => (d.data?.receipts || []).map(r => r.id)));
+  const stored = new Set(files.map(f => f.name));
+  return { orphans: [...stored].filter(n => !used.has(n)).sort(), missing: [...used].filter(n => !stored.has(n)).sort() };
+}
+
 async function readTable(req, table, select) {
   const out = [];
   for (let from = 0; ; from += PAGE) {
@@ -83,8 +92,9 @@ export async function backup(dir, cfg = config(), fetchImpl = fetch) {
   }
   const counts = {};
   for (const d of docs) counts[d.collection] = (counts[d.collection] || 0) + 1;
-  fs.writeFileSync(path.join(dir, "kasse.json"), JSON.stringify({ created: new Date().toISOString(), source: cfg.url, counts, docs, roles, history, files }, null, 1));
-  return { counts, roles: roles.length, history: history.length, files: files.length };
+  const receiptCheck = checkReceipts(docs, files);
+  fs.writeFileSync(path.join(dir, "kasse.json"), JSON.stringify({ created: new Date().toISOString(), source: cfg.url, counts, docs, roles, history, files, receiptCheck }, null, 1));
+  return { counts, roles: roles.length, history: history.length, files: files.length, orphans: receiptCheck.orphans.length, missing: receiptCheck.missing.length };
 }
 
 export async function restore(dir, cfg = config(), fetchImpl = fetch) {
@@ -113,6 +123,9 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     if (cmd === "backup" && dir) {
       const r = await backup(dir);
       console.log(`Gesichert: ${Object.entries(r.counts).map(([k, v]) => `${k} ${v}`).join(", ") || "keine Dokumente"}, Rollen ${r.roles}, Protokoll ${r.history}, Belege ${r.files}`);
+      const gh = process.env.GITHUB_ACTIONS ? "::warning::" : "Hinweis: ";
+      if (r.orphans) console.log(`${gh}${r.orphans} Beleg(e) im Speicher gehören zu keiner Buchung (verwaist). Namen in kasse.json unter receiptCheck.orphans; gelöscht wurde nichts.`);
+      if (r.missing) console.log(`${gh}${r.missing} Beleg(e) fehlen im Speicher, obwohl eine Buchung sie nennt. Namen in kasse.json unter receiptCheck.missing.`);
     } else if (cmd === "restore" && dir) {
       if (!process.argv.includes("--ja")) { console.error("Zum Zurückspielen --ja anhängen. Gleichnamige Einträge in Supabase werden überschrieben."); process.exit(2); }
       const r = await restore(dir);

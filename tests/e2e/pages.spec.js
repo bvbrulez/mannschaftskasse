@@ -8,7 +8,7 @@ const APP = "file://" + path.resolve(import.meta.dirname, "../../dist-pages-test
 const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url");
 
 /** Bildet die Supabase-Schnittstellen nach, die die App benutzt (Auth, REST, RPC). */
-async function fakeSupabase(page, { role, data = seed(), factors = [] }) {
+async function fakeSupabase(page, { role, data = seed(), factors = [], history = [], files = [] }) {
   const rows = [];
   for (const [k, v] of Object.entries(data)) {
     if (k.includes("/")) { const [c, id] = k.split("/"); rows.push({ collection: c, id, data: v }); }
@@ -44,6 +44,16 @@ async function fakeSupabase(page, { role, data = seed(), factors = [] }) {
     if (u.pathname === "/auth/v1/user" && m === "PUT") { log.password = req.postDataJSON().password; return json(JSON.parse(session("kasse@example.de")).user); }
     if (u.pathname === "/auth/v1/logout") return route.fulfill({ status: 204 });
     if (u.pathname === "/rest/v1/rpc/my_role") return json(role ?? null);
+    // Änderungsprotokoll: nur Kassenwart; Filter collection, doc_id, op; neueste zuerst
+    if (u.pathname === "/rest/v1/docs_history" && m === "GET") {
+      if (role !== "kassenwart") return json([]);
+      const c = eq(u, "collection"), id = eq(u, "doc_id"), op = eq(u, "op");
+      return json(history.filter(r => r.collection === c && (!id || r.doc_id === id) && (!op || r.op === op)).sort((a, b) => b.id - a.id));
+    }
+    // Beleg-Links: nur für vorhandene Dateien
+    const sign = u.pathname.match(/^\/storage\/v1\/object\/sign\/belege\/(.+)$/);
+    if (sign) return files.includes(decodeURIComponent(sign[1])) ? json({ signedURL: `/object/sign/belege/${sign[1]}?token=t` })
+      : json({ statusCode: "404", error: "not_found", message: "Object not found" }, 400);
     if (u.pathname === "/rest/v1/docs") {
       const c = eq(u, "collection"), id = eq(u, "id");
       if (m === "GET") {
@@ -86,9 +96,9 @@ const test = base.extend({
   start: async ({ page }, use) => {
     const errors = []; page.on("pageerror", e => errors.push(e.message));
     // Kassenwart startet, wenn nicht anders angegeben, mit eingerichtetem Code und aal2-Anmeldung
-    await use(async ({ email, role, view = "uebersicht", aal = role === "kassenwart" ? "aal2" : "aal1", factors = role === "kassenwart" ? VERIFIED() : [] } = {}) => {
+    await use(async ({ email, role, view = "uebersicht", history = [], files = [], aal = role === "kassenwart" ? "aal2" : "aal1", factors = role === "kassenwart" ? VERIFIED() : [] } = {}) => {
       await page.clock.setFixedTime(new Date(TODAY));
-      const log = await fakeSupabase(page, { role, factors });
+      const log = await fakeSupabase(page, { role, factors, history, files });
       await page.addInitScript(([s, v]) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); if (s) localStorage.setItem("sb-test-auth-token", s); } localStorage.setItem("kasse.view", v); }, [email ? session(email, { aal, factors }) : null, view]);
       await page.goto(APP);
       return log;
@@ -216,4 +226,55 @@ test("Kassenwart ohne Code: Einrichtung per QR-Code, abgebrochene Versuche werde
 test("Prinz braucht keinen Code", async ({ page, start }) => {
   await start({ email: "reader@uhc-prinzen.de", role: "prinz" });
   await expect(page.locator("#role")).toHaveText("Prinz · nur lesen");
+});
+
+const HIST = () => {
+  const t2 = seed().tx.t2, alt = { ...t2, amount: 10000, payee: "Platzwart" };
+  return [
+    { id: 1, at: "2027-02-01T09:00:00Z", op: "insert", collection: "tx", doc_id: "t2", old_data: null, new_data: alt, actor_email: "kasse@example.de" },
+    { id: 2, at: "2027-02-03T18:30:00Z", op: "update", collection: "tx", doc_id: "t2", old_data: alt, new_data: t2, actor_email: "kasse@example.de" },
+    { id: 3, at: "2027-03-05T08:00:00Z", op: "delete", collection: "tx", doc_id: "t9", actor_email: "kasse@example.de",
+      old_data: { type: "out", amount: 4500, date: "2027-03-01", account: "paypal", category: "Schiedsrichter", note: "Schiri März", payee: "Verband", created: 9, receipts: [{ id: "da.jpg", type: "image/jpeg", name: "a.jpg" }, { id: "weg.jpg", type: "image/jpeg", name: "b.jpg" }] }, new_data: null },
+  ];
+};
+
+test("Verlauf einer Buchung: Änderungen sehen, früheren Stand wiederherstellen, rückgängig machen", async ({ page, start }) => {
+  const log = await start({ email: "kasse@example.de", role: "kassenwart", view: "buchungen", history: HIST(), files: ["r1"] });
+  await page.locator("#view .item", { hasText: "Platzmiete Februar" }).click();
+  await page.getByRole("button", { name: "Verlauf" }).click();
+  const items = page.locator("#histList .item");
+  await expect(items).toHaveCount(2);
+  await expect(items.nth(0)).toContainText("Geändert");
+  await expect(items.nth(0)).toContainText("Betrag: 100,00 € → 120,00 €");
+  await expect(items.nth(0)).toContainText("Empfänger: Platzwart → UHC");
+  await expect(items.nth(0)).toContainText("aktueller Stand");
+  await expect(items.nth(1)).toContainText("Angelegt");
+  await items.nth(1).getByRole("button", { name: "Diesen Stand wiederherstellen" }).click();
+  await expect(page.locator("#toast")).toContainText("Früherer Stand wiederhergestellt");
+  expect(log.upserts.at(-1)).toMatchObject({ collection: "tx", id: "t2", data: { amount: 10000, payee: "Platzwart", receipts: [{ id: "r1" }] } });
+  await expect(page.locator("#view .item", { hasText: "Platzmiete Februar" })).toContainText("100,00 €");
+  await page.locator("#toast").getByRole("button", { name: "Rückgängig" }).click();
+  await expect(page.locator("#view .item", { hasText: "Platzmiete Februar" })).toContainText("120,00 €");
+  expect(log.upserts.at(-1)).toMatchObject({ id: "t2", data: { amount: 12000, payee: "UHC" } });
+});
+
+test("Gelöschte Buchung wiederherstellen; schon gelöschte Belege fallen weg", async ({ page, start }) => {
+  const log = await start({ email: "kasse@example.de", role: "kassenwart", view: "einstellungen", history: HIST(), files: ["da.jpg"] });
+  await page.locator("#openDeleted").click();
+  const items = page.locator("#delList .item");
+  await expect(items).toHaveCount(1);
+  await expect(items.first()).toContainText("Schiri März");
+  await expect(items.first()).toContainText("45,00 €");
+  await items.first().getByRole("button", { name: "Wiederherstellen" }).click();
+  await expect(page.locator("#toast")).toContainText("Buchung wiederhergestellt · 1 Beleg war schon gelöscht");
+  expect(log.upserts.at(-1)).toMatchObject({ collection: "tx", id: "t9", data: { note: "Schiri März", receipts: [{ id: "da.jpg" }] } });
+  expect(log.upserts.at(-1).data.receipts).toHaveLength(1);
+  await go(page, "Buchungen");
+  await expect(page.locator("#view .item", { hasText: "Schiri März" })).toBeVisible();
+});
+
+test("Prinz sieht weder Verlauf noch gelöschte Buchungen", async ({ page, start }) => {
+  await start({ email: "reader@uhc-prinzen.de", role: "prinz", view: "buchungen", history: HIST() });
+  await page.locator("#view .item", { hasText: "Platzmiete Februar" }).click();
+  await expect(page.getByRole("button", { name: "Verlauf" })).toHaveCount(0);
 });

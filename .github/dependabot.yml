@@ -1,0 +1,30 @@
+# Updates für npm-Pakete und GitHub Actions als Pull Requests.
+# Sicherheitsupdates kommen sofort, alles andere gebündelt einmal pro Woche.
+# Die Tests (test.yml) laufen für jeden Pull Request; erst nach dem Zusammenführen wird veröffentlicht.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Berlin
+    groups:
+      npm:
+        patterns: ["*"]
+        update-types: [minor, patch]
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: "npm"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Europe/Berlin
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "Actions"

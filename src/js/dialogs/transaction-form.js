@@ -5,6 +5,7 @@ import { centsToInput, fmtDate, qLabel, qStartISO, toCents, todayISO } from "../
 import { fullName, memberName, sortedMembers } from "../core/names.js";
 import { S, toast } from "../core/state.js";
 import { removeWithUndo } from "../core/undo.js";
+import { openHistory } from "./history.js";
 import { prepFile, rcThumb, uploadErr } from "./receipts.js";
 import { h, icon, opt } from "../ui/dom.js";
 import { Sheet } from "../ui/sheet.js";
@@ -127,7 +128,9 @@ export function openTx(t) {
     catch (x) { showErr(err, writeErr(x)); btn.disabled = false; }
   } },
     h("div", { class: "grab" }),
-    h("div", { class: "card-h" }, h("h3", null, editing ? "Buchung bearbeiten" : "Neue Buchung"), h("button", { class: "btn small", type: "button", onclick: () => Sheet.close() }, "Abbrechen")),
+    h("div", { class: "card-h" }, h("h3", null, editing ? "Buchung bearbeiten" : "Neue Buchung"),
+      editing && S.history ? h("button", { class: "btn small", type: "button", style: "margin-left:auto;margin-right:8px", onclick: () => openHistory(t, () => openTx(t)) }, "Verlauf") : null,
+      h("button", { class: "btn small", type: "button", onclick: () => Sheet.close() }, "Abbrechen")),
     seg, amount,
     h("div", { class: "formgrid" }, noteWrap, payeeWrap, accWrap, toWrap, catWrap, h("label", { class: "f" }, "Datum", date), memWrap, qWrap, rcWrap),
     err,

@@ -28,6 +28,7 @@ setupInstall();
   S.assets = S.owner ? b.assets : null;
   S.assetUrl = b.assetUrl || null;
   S.password = b.password || null;
+  S.history = S.owner ? b.history || null : null; // Änderungsprotokoll (nur Supabase-Version)
   const slowT = setTimeout(() => { S.slow = true; render(); }, 10000);
   const done = k => { S.ready[k] = true; if (S.ready.s && S.ready.m && S.ready.t) clearTimeout(slowT); };
   const fail = k => () => { done(k); render(); };
