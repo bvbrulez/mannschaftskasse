@@ -406,7 +406,7 @@ Der Jahresbericht für die Kassenprüfung oder die Mannschaftsversammlung.
 | Einnahmen | Summen pro Kategorie und Gesamtsumme |
 | Ausgaben | Summen pro Kategorie, Gesamtsumme, „n von m belegt“ und die 8 größten Empfänger |
 | Ergebnis | Einnahmen minus Ausgaben |
-| Mitgliedsbeiträge | Eingegangen gegenüber fällig (nur Quartale, die schon begonnen haben), Liste aller offenen Beiträge |
+| Mitgliedsbeiträge | Eingegangen gegenüber fällig (nur Quartale, die schon begonnen haben), offene Beiträge **je Person zusammengefasst** („Beispiel, Jan-Ole · Q1 2027, Q2 2027 · 60,00 €“), auch im Text und in der Druckfassung |
 
 Umbuchungen zählen weder als Einnahme noch als Ausgabe; sie verschieben nur Geld zwischen den Konten.
 

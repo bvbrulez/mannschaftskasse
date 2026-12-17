@@ -39,3 +39,17 @@ test("Bericht: Summen des Jahres", async ({ page, openApp }) => {
   await expect(page.locator(".kpi", { hasText: "Ausgaben" })).toContainText("120,00 €");
   await expect(page.getByText("1 von 1 belegt")).toBeVisible();
 });
+
+test("Bericht: offene Beiträge je Person zusammengefasst, auch im Text", async ({ page, openApp, context }) => {
+  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+  await openApp({ view: "bericht" });
+  const rows = page.locator("#repOpen .item");
+  await expect(rows).toHaveCount(3);                               // eine Zeile pro Person, nicht pro Quartal
+  await expect(rows.filter({ hasText: "Beispiel, Jan-Ole" })).toContainText("Q1 2027, Q2 2027");
+  await expect(rows.filter({ hasText: "Beispiel, Jan-Ole" })).toContainText("60,00 €");
+  await expect(rows.filter({ hasText: "Muster, Anton" })).toContainText("Q2 2027");
+  await page.getByRole("button", { name: "Als Text kopieren" }).click();
+  const text = (await page.evaluate(() => navigator.clipboard.readText())).replace(/\u00a0/g, " "); // Beträge haben ein geschütztes Leerzeichen vor €
+  expect(text).toContain("  Beispiel, Jan-Ole: 60,00 € (Q1 2027, Q2 2027)");
+  expect(text.match(/Beispiel, Jan-Ole/g)).toHaveLength(1);
+});

@@ -29,6 +29,10 @@ export function reportData(year) {
     soll += fee;
     if (p < fee) open.push({ m, q, rest: fee - p });
   }
+  // Offene Beiträge je Person zusammengefasst: „Q1 2027, Q2 2027 · 60,00 €“
+  const by = new Map();
+  for (const x of open) { const e = by.get(x.m.id) || { m: x.m, qs: [], rest: 0 }; e.qs.push(x.q); e.rest += x.rest; by.set(x.m.id, e); }
+  const openBy = [...by.values()].sort((a, b) => b.rest - a.rest || a.m.name.localeCompare(b.m.name, "de"));
   const payees = new Map();
   for (const t of S.tx) if (t.type === "out" && inYear(t)) { const k = t.payee || "ohne Angabe"; payees.set(k, (payees.get(k) || 0) + t.amount); }
   const topPayees = [...payees].sort((a, b) => b[1] - a[1]).slice(0, 8);
@@ -36,7 +40,7 @@ export function reportData(year) {
   const asOf = todayISO() < to ? todayISO() : `${year}-12-31`;
   const outs = S.tx.filter(t => t.type === "out" && inYear(t));
   const rcCount = outs.filter(hasRc).length, rcTotal = outs.length;
-  return { year, start, end, inBy, outBy, inSum, outSum, soll, ist, open, topPayees, openingDate, asOf, rcCount, rcTotal, complete: todayISO() >= to };
+  return { year, start, end, inBy, outBy, inSum, outSum, soll, ist, open, openBy, topPayees, openingDate, asOf, rcCount, rcTotal, complete: todayISO() >= to };
 }
 export function reportText(r) {
   const s = S.settings, L = [];
@@ -50,7 +54,7 @@ export function reportText(r) {
   L.push("", `Ergebnis: ${fmt(r.inSum - r.outSum)}`);
   L.push(`${r.complete ? "Endbestand 31.12." + r.year : "Aktueller Bestand"}: ${fmt(r.end.bank + r.end.paypal)} (Bankkonto ${fmt(r.end.bank)}, PayPal ${fmt(r.end.paypal)})`);
   L.push("", `Mitgliedsbeiträge (fällige Quartale): ${fmt(r.ist)} von ${fmt(r.soll)} eingegangen`);
-  if (r.open.length) { L.push(`Offene Beiträge: ${fmt(r.open.reduce((a, x) => a + x.rest, 0))}`); for (const x of r.open) L.push(`  ${x.m.name}, ${qLabel(x.q)}: ${fmt(x.rest)}`); }
+  if (r.open.length) { L.push(`Offene Beiträge: ${fmt(r.open.reduce((a, x) => a + x.rest, 0))}`); for (const x of r.openBy) L.push(`  ${x.m.name}: ${fmt(x.rest)} (${x.qs.map(qLabel).join(", ")})`); }
   else L.push("Keine offenen Beiträge.");
   return L.join("\n");
 }
@@ -75,7 +79,7 @@ h1{font-size:24px;margin:0}h2{font-size:16px;margin:28px 0 8px;border-bottom:2px
 ${r.rcTotal ? `<p class="sub">Belege: ${r.rcCount} von ${r.rcTotal} Ausgaben mit Beleg in der Kasse hinterlegt.</p>` : ""}
 <h2>Ergebnis</h2><table><tr class="tot"><td>Einnahmen minus Ausgaben</td><td class="r">${e(fmt(r.inSum - r.outSum))}</td></tr></table>
 <h2>Mitgliedsbeiträge</h2><p>${e(fmt(r.ist))} von ${e(fmt(r.soll))} für fällige Quartale eingegangen.</p>
-${r.open.length ? `<table>${r.open.map(x => `<tr><td>${e(x.m.name)}, ${e(qLabel(x.q))}</td><td class="r">${e(fmt(x.rest))}</td></tr>`).join("")}</table>` : "<p>Keine offenen Beiträge.</p>"}
+${r.openBy.length ? `<table>${r.openBy.map(x => `<tr><td>${e(x.m.name)} <span class="sub">${e(x.qs.map(qLabel).join(", "))}</span></td><td class="r">${e(fmt(x.rest))}</td></tr>`).join("")}<tr class="tot"><td>Offen gesamt</td><td class="r">${e(fmt(r.open.reduce((a, x) => a + x.rest, 0)))}</td></tr></table>` : "<p>Keine offenen Beiträge.</p>"}
 <div class="sign"><div>Kassenwart</div><div>Kassenprüfer</div></div>
 </body></html>`;
 }
@@ -112,7 +116,7 @@ export function viewReport() {
         r.topPayees.length ? h("div", null, h("div", { class: "eyebrow", style: "margin:6px 0" }, "Größte Empfänger"), h("table", null, h("tbody", null, r.topPayees.map(([p, v]) => h("tr", null, h("td", null, p), h("td", { class: "r" }, fmt(v))))))) : null)),
     h("section", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, "Mitgliedsbeiträge"), h("span", { class: "sub amt" }, `${fmt(r.ist)} von ${fmt(r.soll)} fällig`)),
       h("div", { class: "progress" }, h("div", { class: "track" }, h("div", { class: "fill", style: `width:${r.soll ? Math.min(100, r.ist / r.soll * 100).toFixed(1) : 0}%` }))),
-      r.open.length ? h("div", { class: "list" }, r.open.map(x => h("div", { class: "item" }, h("div", { class: "txt" }, h("span", { class: "t1" }, x.m.name), h("span", { class: "t2" }, qLabel(x.q))), h("span", { class: "amt neg" }, fmt(x.rest)))),
+      r.openBy.length ? h("div", { class: "list", id: "repOpen" }, r.openBy.map(x => h("div", { class: "item" }, h("div", { class: "txt" }, h("span", { class: "t1" }, x.m.name), h("span", { class: "t2" }, x.qs.map(qLabel).join(", "))), h("span", { class: "amt neg" }, fmt(x.rest)))),
         h("div", { class: "group-h" }, h("span", null, "Offen gesamt"), h("span", { class: "amt" }, fmt(openSum))))
         : h("p", { class: "sub" }, r.soll ? "Alle fälligen Beiträge sind bezahlt." : "In diesem Jahr ist noch kein Beitrag fällig."))
   ];
