@@ -232,7 +232,11 @@ Darunter steht in einer Zeile, wie viele Buchungen die Auswahl hat und wie viel 
 ### Darstellung einer Buchung
 - Symbol: Pfeil nach unten (Einnahme, grün), Pfeil nach oben (Ausgabe), Doppelpfeil (Umbuchung)
 - Beschreibung, bei Beleg mit Büroklammer
-- Datum · Kategorie · Quartal (bei Beiträgen) · „an“ Empfänger (bei Ausgaben) · „auf“/„von“ Konto
+- Unterzeile, das Wichtigste zuerst (auf dem Handy wird sie am Ende abgeschnitten):
+  - Beitrag: Datum · Mitglied · Quartal · „auf“ Konto, z. B. „10.01. · Muster, Anton · Q1 2027 · auf Bankkonto“
+  - Ausgabe: Datum · „an“ Empfänger · Kategorie · „von“ Konto, z. B. „01.02. · an UHC · Platzmiete · von Bankkonto“
+  - andere Einnahme: Datum · Kategorie · „auf“ Konto
+  - Umbuchung: Datum · Konto → Konto
 - Betrag mit **+** oder **−**
 
 Der Kassenwart öffnet eine Buchung zum Bearbeiten. Prinzen öffnen Buchungen mit Beleg, um den Beleg zu sehen.

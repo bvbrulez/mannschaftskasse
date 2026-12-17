@@ -69,3 +69,9 @@ test("Filter-Zeile ist auf dem Handy niedrig: erste Buchung im ersten Bildschirm
   const top = await page.locator("#view .item").first().boundingBox();
   expect(top.y).toBeLessThan(330);
 });
+
+test("Unterzeile: Mitglied bzw. Empfänger zuerst, Konto zuletzt", async ({ page, openApp }) => {
+  await openApp({ view: "buchungen" });
+  await expect(page.locator("#view .item", { hasText: "Beitrag Anton Muster" }).locator(".t2")).toHaveText("10.01. · Muster, Anton · Q1 2027 · auf Bankkonto");
+  await expect(page.locator("#view .item", { hasText: "Platzmiete Februar" }).locator(".t2")).toHaveText("01.02. · an UHC · Platzmiete · von Bankkonto");
+});

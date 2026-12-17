@@ -4,6 +4,7 @@ import { render } from "../app/router.js";
 import { quarters } from "../core/calc.js";
 import { ACCOUNTS, CAT_IN, CAT_OUT, MONTHS } from "../core/constants.js";
 import { fmt, fmtDate, qLabel, qOf } from "../core/format.js";
+import { memberName } from "../core/names.js";
 import { S, hasRc } from "../core/state.js";
 import { showReceipts } from "../dialogs/receipts.js";
 import { openImport } from "../dialogs/import.js";
@@ -12,7 +13,13 @@ import { h, icon, opt } from "../ui/dom.js";
 
 /* ---------- Buchungen ---------- */
 export function txItem(t) {
-  const meta = t.type === "transfer" ? `${ACCOUNTS[t.account]} → ${ACCOUNTS[t.toAccount]}` : `${t.category}${t.memberId ? " · " + qLabel(t.quarter) : ""}${t.payee ? " · an " + t.payee : ""} · ${t.type === "in" ? "auf" : "von"} ${ACCOUNTS[t.account]}`;
+  // Das Wichtigste zuerst, weil die Zeile auf dem Handy abgeschnitten wird:
+  // Beitrag → Mitglied und Quartal; Ausgabe → Empfänger, dann Kategorie; Konto zuletzt.
+  const acct = `${t.type === "in" ? "auf" : "von"} ${ACCOUNTS[t.account]}`;
+  const meta = t.type === "transfer" ? `${ACCOUNTS[t.account]} → ${ACCOUNTS[t.toAccount]}`
+    : t.memberId ? `${memberName(t.memberId)} · ${qLabel(t.quarter)} · ${acct}`
+    : t.payee ? `an ${t.payee} · ${t.category} · ${acct}`
+    : `${t.category} · ${acct}`;
   const cls = t.type === "in" ? "in" : t.type === "out" ? "out" : "";
   const inner = [
     h("div", { class: "ic " + cls }, icon(t.type === "in" ? "in" : t.type === "out" ? "out" : "swap")),
