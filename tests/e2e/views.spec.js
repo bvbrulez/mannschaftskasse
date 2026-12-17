@@ -88,3 +88,10 @@ test("Übersicht: Verlauf des Kassenstands mit Zeiger und Tastatur, Anteile der 
   await expect(page.locator("#split")).toHaveAttribute("aria-label", /^Aufteilung: Bankkonto 910,00\s€ \(82 %\), PayPal 200,00\s€ \(18 %\)$/);
   await expect(page.locator(".acct", { hasText: "PayPal" })).toContainText("18 %");
 });
+
+test("Übersicht: Quartalstabelle nur bis zum laufenden Quartal", async ({ page, openApp }) => {
+  await openApp();
+  const card = page.locator(".card", { hasText: "Verlauf nach Quartal" });
+  await expect(card.locator("tbody tr:not(.later)")).toHaveCount(2);           // Q1 und Q2 2027 (heute: Mai)
+  await expect(card.locator("tr.later")).toHaveText("Q3 2027 bis Q4 2027: noch nicht begonnen");
+});

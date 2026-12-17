@@ -185,7 +185,7 @@ Alle Mitglieder mit offenen Beiträgen, sortiert nach Höhe, jeweils mit den off
 Balken pro Kategorie, größte zuerst.
 
 **Verlauf nach Quartal**
-Tabelle mit Einnahmen, Ausgaben, Saldo und laufendem Kassenstand für jedes Quartal ab dem Start. Auf dem Handy werden nur Saldo und Stand gezeigt.
+Tabelle mit Einnahmen, Ausgaben, Saldo und laufendem Kassenstand für jedes Quartal ab dem Start bis zum laufenden Quartal (vor dem Start: nur das erste). Künftige Quartale stehen nicht als Nullzeilen darin, sondern in einer blassen Sammelzeile („Q3 2027 bis Q4 2027: noch nicht begonnen“). Auf dem Handy werden nur Saldo und Stand gezeigt.
 
 ---
 

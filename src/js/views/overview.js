@@ -105,13 +105,16 @@ export function viewOverview() {
       : h("p", { class: "sub" }, "Noch keine Ausgaben. Platzmiete, Heimspiele, Schiedsrichter und Trainer erscheinen hier, sobald sie gebucht sind."));
 
   let run = (S.settings.openingBank || 0) + (S.settings.openingPaypal || 0);
-  const rows = quarters().map(q => {
+  // Nur begonnene Quartale (vor dem Start: das erste); die künftigen fasst eine blasse Zeile zusammen
+  const shown = quarters().filter(q => q <= fq), later = quarters().filter(q => q > fq);
+  const rows = shown.map(q => {
     const i = sumOf("in", t => qOf(t.date) === q), o = sumOf("out", t => qOf(t.date) === q);
     run += i - o;
     return h("tr", null, h("td", null, qLabel(q)), h("td", { class: "r pos hide-sm" }, fmt(i)), h("td", { class: "r neg hide-sm" }, fmt(o)), h("td", { class: "r" }, fmt(i - o)), h("td", { class: "r" }, h("b", null, fmt(run))));
   });
   const histCard = h("section", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, "Verlauf nach Quartal"), h("span", { class: "sub" }, `Start: ${fmt((S.settings.openingBank || 0) + (S.settings.openingPaypal || 0))}`)),
-    h("div", { style: "overflow-x:auto" }, h("table", null, h("thead", null, h("tr", null, h("th", null, "Quartal"), h("th", { class: "r hide-sm" }, "Einnahmen"), h("th", { class: "r hide-sm" }, "Ausgaben"), h("th", { class: "r" }, "Saldo"), h("th", { class: "r" }, "Stand"))), h("tbody", null, rows))));
+    h("div", { style: "overflow-x:auto" }, h("table", null, h("thead", null, h("tr", null, h("th", null, "Quartal"), h("th", { class: "r hide-sm" }, "Einnahmen"), h("th", { class: "r hide-sm" }, "Ausgaben"), h("th", { class: "r" }, "Saldo"), h("th", { class: "r" }, "Stand"))), h("tbody", null, rows,
+      later.length ? h("tr", { class: "later" }, h("td", { colspan: "5" }, `${later.length === 1 ? qLabel(later[0]) : `${qLabel(later[0])} bis ${qLabel(later[later.length - 1])}`}: noch nicht begonnen`)) : null))));
 
   return [h("div", { class: "cols hero-row" }, hero, quarter), h("div", { class: "cols two" }, openCard, h("div", { class: "cols" }, catCard, histCard))];
 }
