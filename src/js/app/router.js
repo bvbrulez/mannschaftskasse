@@ -43,5 +43,6 @@ export function render() {
   if (!loaded) return msg(S.slow ? "Die Kassendaten sind gerade nicht erreichbar. Die Seite versucht es weiter." : "Kassendaten werden geladen …");
   if (!S.settings) return S.owner ? root.replaceChildren(viewSettings(true)) : msg("Der Kassenwart richtet die Kasse gerade ein. Danach siehst du hier Kassenstand, Beiträge und Buchungen.");
   const views = { uebersicht: viewOverview, beitraege: viewDues, buchungen: viewTx, bericht: viewReport, mitglieder: viewMembers, einstellungen: () => viewSettings(false) };
-  root.replaceChildren(...[].concat((views[S.view] || viewOverview)()));
+  // Ansichten liefern einen Knoten oder eine Liste; fehlende Teile (null) nicht als Text „null“ ausgeben
+  root.replaceChildren(...[].concat((views[S.view] || viewOverview)()).filter(n => n != null && n !== false));
 }

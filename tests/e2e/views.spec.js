@@ -110,3 +110,13 @@ test("Bericht: Größte Empfänger als eigene Karte, auf dem Desktop unter den E
     expect(p.y).toBeGreaterThan(out.y + out.height - 1);       // Handy: nach den Ausgaben
   }
 });
+
+test("Keine Ansicht zeigt „null“, „undefined“ oder „NaN“", async ({ page, openApp }) => {
+  for (const owner of [true, false]) {
+    await openApp({ owner });
+    for (const label of owner ? ["Übersicht", "Beiträge", "Buchungen", "Bericht", "Mitglieder", "Einstellungen"] : ["Übersicht", "Beiträge", "Buchungen", "Bericht"]) {
+      await go(page, label);
+      await expect(page.locator("#view")).not.toContainText(/null|undefined|NaN/);
+    }
+  }
+});
