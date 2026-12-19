@@ -644,7 +644,7 @@ tests/
 
 ### Bauen
 
-Voraussetzung: Node.js 22 oder neuer, für die Browser-Tests Google Chrome.
+Voraussetzung: Node.js 26 oder neuer, für die Browser-Tests Google Chrome.
 
 ```bash
 npm install        # einmalig: Sass und esbuild

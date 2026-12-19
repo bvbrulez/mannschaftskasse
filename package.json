@@ -4,6 +4,9 @@
   "private": true,
   "description": "Mannschaftskasse der Wesselbleker Prinzen im UHC",
   "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
     "build": "node build.mjs",
     "build:pages": "node build.mjs --pages",
