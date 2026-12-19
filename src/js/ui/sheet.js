@@ -7,7 +7,7 @@ import { h } from "./dom.js";
 export const Sheet = (() => {
   const d = document.getElementById("dlg");
   const mq = q => window.matchMedia(q).matches;
-  const isMobile = () => mq("(max-width: 759px)");
+  const isMobile = () => mq("(max-width: 999px)");
   const reduced = () => mq("(prefers-reduced-motion: reduce)");
   let y = 0, v = 0, target = 0, raf = 0, onRest = null, H = 600, drag = null, suppressClick = false;
   const range = () => isMobile() ? (H = d.getBoundingClientRect().height || window.innerHeight * 0.8) : 24;

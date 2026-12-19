@@ -135,10 +135,12 @@ Nach „Weiter zu den Mitgliedern“ springt die App in die Mitgliederliste. Dor
 ### Navigation
 | Gerät | Navigation |
 |---|---|
-| Computer und Tablet | Reiter oben: Übersicht · Beiträge · Buchungen · Bericht · Mitglieder · Einstellungen |
-| Handy | Leiste unten mit Symbolen. Beim Kassenwart heißt der letzte Punkt **„Mehr“**; dort liegen Einstellungen und „Mitglieder verwalten“. Prinzen sehen stattdessen direkt „Mitglieder“. |
+| Computer (ab 1000 px Breite) | Reiter oben: Übersicht · Beiträge · Buchungen · Bericht · Mitglieder · Einstellungen; Inhalte in zwei Spalten |
+| Handy, Handy quer und Tablet (unter 1000 px) | Leiste unten mit Symbolen. Beim Kassenwart heißt der letzte Punkt **„Mehr“**; dort liegen Einstellungen und „Mitglieder verwalten“. Prinzen sehen stattdessen direkt „Mitglieder“. |
 
 Die App merkt sich auf jedem Gerät, welche Ansicht zuletzt offen war.
+
+Die Grenze liegt bei 1000 px, weil Wappen, Mannschaftsname, sechs Reiter und das Rollen-Abzeichen erst ab dieser Breite nebeneinander passen. Ein Tablet hochkant (768 px) oder ein quer gehaltenes Handy bekommt deshalb die Handy-Ansicht in voller Breite: eine Spalte, Leiste unten, Dialoge als Blatt von unten.
 
 ### Plus-Knopf
 Auf dem Handy sitzt rechts unten ein runder **+**-Knopf (nur beim Kassenwart). Er öffnet sofort eine neue Ausgabe; Einnahme oder Umbuchung wählt man oben im Formular.
@@ -185,7 +187,7 @@ Alle Mitglieder mit offenen Beiträgen, sortiert nach Höhe, jeweils mit den off
 Balken pro Kategorie, größte zuerst.
 
 **Verlauf nach Quartal**
-Tabelle mit Einnahmen, Ausgaben, Saldo und laufendem Kassenstand für jedes Quartal ab dem Start bis zum laufenden Quartal (vor dem Start: nur das erste). Künftige Quartale stehen nicht als Nullzeilen darin, sondern in einer blassen Sammelzeile („Q3 2027 bis Q4 2027: noch nicht begonnen“). Auf dem Handy werden nur Saldo und Stand gezeigt.
+Tabelle mit Einnahmen, Ausgaben, Saldo und laufendem Kassenstand für jedes Quartal ab dem Start bis zum laufenden Quartal (vor dem Start: nur das erste). Künftige Quartale stehen nicht als Nullzeilen darin, sondern in einer blassen Sammelzeile („Q3 2027 bis Q4 2027: noch nicht begonnen“). Unter 600 px Breite (Handy hochkant) werden nur Saldo und Stand gezeigt.
 
 ---
 
@@ -566,7 +568,7 @@ src/
 ├── index.html                 HTML-Gerüst mit Platzhaltern für CSS und JS
 ├── styles/
 │   ├── main.scss              Einstieg; Reihenfolge der @use = Kaskade
-│   ├── _breakpoints.scss      Umbruchpunkte ($bp-desk 760px, $bp-small 420px)
+│   ├── _breakpoints.scss      Umbruchpunkte ($bp-desk 1000px, $bp-small 420px)
 │   ├── _tokens.scss           Farben und Schriften, hell und dunkel
 │   ├── _base.scss             Reset, Typografie, Seitenrand
 │   ├── _appbar.scss           Kopfzeile

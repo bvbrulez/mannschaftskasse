@@ -14,6 +14,7 @@ th{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--mu
 .matrix th.sel{color:var(--fg)}
 td.r,th.r{text-align:right}
 .hide-sm{display:none}
+@media (min-width: 600px){.hide-sm{display:table-cell}}  // ab Tablet-Breite ist Platz für alle Spalten
 
 /* Künftige Quartale: eine blasse Sammelzeile statt Nullzeilen */
 tr.later td{color:var(--muted);font-size:.85rem;font-style:italic}
