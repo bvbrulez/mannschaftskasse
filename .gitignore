@@ -5,3 +5,5 @@ dist-pages/
 dist-pages-test/
 test-results/
 playwright-report/
+.agents/
+.claude/skills/
