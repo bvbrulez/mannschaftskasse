@@ -644,7 +644,7 @@ tests/
 
 ### Bauen
 
-Voraussetzung: Node.js 26 oder neuer, für die Browser-Tests Google Chrome.
+Voraussetzung: Node.js 26 oder neuer (`.nvmrc`, `engines` in `package.json`; auch alle GitHub-Workflows laufen mit Node 26), für die Browser-Tests Google Chrome.
 
 ```bash
 npm install        # einmalig: Sass und esbuild
@@ -660,6 +660,9 @@ npm run test:e2e     # nur die Browser-Tests (braucht Google Chrome)
 Die Unit-Tests stellen die Uhr fest auf den 10. Mai 2027 und prüfen damit alles, was vom Datum abhängt: welche Quartale fällig sind, Ein- und Austritt, Teil- und Überzahlungen, die Reihenfolge der Schuldner, ab wann eine Beitragsänderung gilt. Die Browser-Tests prüfen alle Ansichten für Kassenwart und Prinz, Buchungen erfassen, bearbeiten und löschen mit Rückgängig, Umbuchungen (Gesamtstand bleibt gleich), Beiträge direkt aus der Beitragsansicht verbuchen, die Eingabeprüfung im Formular, den CSV-Export (Spalten, Vorzeichen, Anführungszeichen, Filter), den Austritt eines Mitglieds, dass Prinzen nur Belege ansehen und nichts bearbeiten können, Beitragsänderungen nur für die Zukunft, den Datenschutz bei Mitgliedern und den Import von Sparkassen- und PayPal-Auszügen. Für die Pages-Variante prüfen sie Anmeldung mit Passwort (auch falsches Passwort), Code-Abfrage und Einrichtung für den Kassenwart (auch falscher Code), Konto ohne Rolle, Passwortwechsel, Lesen und Schreiben über Supabase und dass Prinzen keine privaten Daten bekommen. Die Datenbank-Tests spielen alle Migrationen zweimal in ein echtes Postgres (PGlite) ein und prüfen dort die Regeln für Anonyme, Fremde, Prinz und Kassenwart (mit und ohne Code), das Änderungsprotokoll und die Zeitstempel. Supabase selbst ist dabei nachgebaut (`tests/db/supabase-stub.sql`); Anmeldung, Realtime und der echte Speicherdienst sind nicht Teil dieser Tests. Auf GitHub laufen alle Tests bei jedem Push automatisch (`.github/workflows/test.yml`).
 
 `dist/` und `dist-pages/` sind nicht im Repository; die Dateien entstehen beim Bauen.
+
+### Skills für Claude Code
+`skills-lock.json` hält fest, welche Skills für Claude Code zum Projekt gehören, mit Quelle, Stand und Prüfsumme (derzeit `design-taste-frontend` aus `Leonxlnx/taste-skill`). Die Skill-Dateien selbst (`.agents/`, verlinkt nach `.claude/skills/`) sind rund 140 MB groß und deshalb nicht im Repository (`.gitignore`); sie werden nach dem Klonen anhand von `skills-lock.json` neu installiert.
 
 ### Lokal ansehen
 `dist/mannschaftskasse.html` lässt sich im Browser öffnen, zeigt dort aber nur „Die Kassendaten sind in dieser Ansicht nicht erreichbar“. Der Speicher existiert nur auf claude.ai.
@@ -719,6 +722,8 @@ Nach `npm run build` wird `dist/mannschaftskasse.html` über Claude Code an dies
 | `src/js/app/install.js` | Hinweis bzw. Knopf „Als App aufs Handy legen“ |
 | `build.mjs` | Build-Skript |
 | `package.json` | Abhängigkeiten und Befehle (`build`, `watch`, `test`) |
+| `.nvmrc` | Node-Version (26) für nvm, fnm und ähnliche Werkzeuge |
+| `skills-lock.json` | Skills für Claude Code (Dateien selbst nicht im Repository) |
 | `tests/`, `playwright.config.js` | Unit- und Browser-Tests |
 | `.github/workflows/test.yml` | Tests bei jedem Push auf GitHub |
 | `supabase/migrations/`, `supabase/konten.sql` | Datenbank für die Pages-Variante |
