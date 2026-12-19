@@ -7,7 +7,7 @@ button.item{cursor:pointer;border-radius:10px}
 button.item:hover{background:var(--surface-2)}
 .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--idle);color:var(--muted);font:700 .95rem var(--font-body)}
 .ic svg{width:20px;height:20px}
-.ic.in{background:var(--good-bg);color:var(--good)} .ic.out{background:var(--bad-bg);color:var(--bad)}
+.ic.in{background:var(--good-bg);color:var(--good)} .ic.out{background:var(--idle);color:var(--muted)}
 .ic.av{position:relative;border-radius:50%;background:var(--surface-2);color:var(--fg);border:1px solid var(--rule);font-size:.85rem}
 /* Trikotnummer als Abzeichen unten rechts am Kreis */
 .ic.av .jersey-no{position:absolute;right:-7px;bottom:-5px;min-width:20px;height:18px;padding:0 5px;border-radius:99px;background:var(--turf);color:var(--turf-ink);font:700 .68rem/18px var(--font-display);text-align:center;box-shadow:0 0 0 2px var(--surface)}
@@ -15,7 +15,7 @@ button.item:hover{background:var(--surface-2)}
 .item .t1{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .t2{color:var(--muted);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .item .amt{font-weight:700;white-space:nowrap;text-align:right}
-.group-h{display:flex;justify-content:space-between;gap:8px;padding:14px 4px 4px;font-size:.78rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.group-h{display:flex;justify-content:space-between;gap:8px;padding:14px 4px 4px;font-size:.84rem;font-weight:600;color:var(--muted)}
 .group-h:first-child{padding-top:0}
 
 // Verlauf und gelöschte Buchungen

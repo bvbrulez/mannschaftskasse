@@ -104,7 +104,7 @@ export function viewReport() {
       h("div", { class: "kpis" },
         h("div", { class: "kpi" }, h("span", null, `Anfang ${fmtDate(r.openingDate).slice(0, 6)}`), h("b", { class: "amt" }, fmt(r.start.bank + r.start.paypal))),
         h("div", { class: "kpi" }, h("span", null, "Einnahmen"), h("b", { class: "amt pos" }, fmt(r.inSum))),
-        h("div", { class: "kpi" }, h("span", null, "Ausgaben"), h("b", { class: "amt neg" }, fmt(r.outSum))),
+        h("div", { class: "kpi" }, h("span", null, "Ausgaben"), h("b", { class: "amt out" }, fmt(r.outSum))),
         h("div", { class: "kpi" }, h("span", null, r.complete ? "Ende 31.12." : "Aktuell"), h("b", { class: "amt" }, fmt(r.end.bank + r.end.paypal)))),
       h("p", { class: "sub" }, `Ergebnis ${fmt(r.inSum - r.outSum)} · Bankkonto ${fmt(r.start.bank)} → ${fmt(r.end.bank)} · PayPal ${fmt(r.start.paypal)} → ${fmt(r.end.paypal)}`),
       S.dl ? h("p", { class: "sub" }, "„Zum Drucken speichern“ legt eine HTML-Datei ab. Öffne sie im Browser und drucke sie oder speichere sie als PDF.") : null),

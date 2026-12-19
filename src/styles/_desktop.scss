@@ -13,7 +13,8 @@
   .cols.rep-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);grid-template-areas:"in out"}
   .cols.rep-grid.has-payees{grid-template-areas:"in out" "pay out";grid-template-rows:auto 1fr}
   .rep-in{grid-area:in} .rep-out{grid-area:out;align-self:stretch} .rep-pay{grid-area:pay}
-  .cols.hero-row{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);align-items:stretch}
+  .cols{gap:20px}
+  .cols.hero-row{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);align-items:stretch}
   .kpis{grid-template-columns:repeat(4,minmax(0,1fr))}
   .hide-sm{display:table-cell}
   .matrix-wrap{display:block}

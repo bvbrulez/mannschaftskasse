@@ -4,15 +4,14 @@
 .card{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);padding:18px;display:grid;gap:14px;min-width:0;align-content:start}
 .card-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
 .sub{color:var(--muted);font-size:.86rem}
-.eyebrow{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.eyebrow{font-size:.84rem;color:var(--muted);font-weight:600}
 .cols{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);align-items:start}
 .cols>*{min-width:0}
 main #view>*{min-width:0}
-.pos{color:var(--good)} .neg{color:var(--bad)}
+.pos{color:var(--good)} .neg{color:var(--bad)} .out{color:var(--fg)}
 
 .hero{background:linear-gradient(135deg,var(--turf) 0%,var(--turf-2) 100%);color:var(--turf-ink);border-radius:20px;padding:20px;display:grid;gap:16px;position:relative;overflow:hidden}
-.hero::after{content:"";position:absolute;right:-60px;top:-60px;width:220px;height:220px;border-radius:50%;border:2px solid rgba(255,255,255,.12);pointer-events:none}
-.hero .lbl{font-size:.74rem;letter-spacing:.1em;text-transform:uppercase;opacity:.8}
+.hero .lbl{font-size:.9rem;font-weight:500;opacity:.85}
 .hero .big{font:700 clamp(2.3rem,9vw,3.2rem)/1 var(--font-display);letter-spacing:-.03em;color:var(--ball)}
 .split{display:flex;gap:2px;height:8px}
 .split span{display:block;height:100%;flex-basis:0;border-radius:99px;min-width:4px}
@@ -36,8 +35,8 @@ main #view>*{min-width:0}
 .acct b{font:600 1.25rem var(--font-display);letter-spacing:-.01em;white-space:nowrap}
 
 .kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.kpi{background:var(--surface-2);border-radius:12px;padding:12px;display:grid;gap:2px;min-width:0}
-.kpi span{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.kpi{background:var(--surface-2);border-radius:12px;padding:12px;display:grid;gap:2px;min-width:0;grid-template-rows:1fr auto;align-items:end}
+.kpi span{font-size:.8rem;color:var(--muted);font-weight:600}
 .kpi b{font:600 1.3rem var(--font-display);letter-spacing:-.015em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 .progress{display:grid;gap:6px}

@@ -6,6 +6,8 @@
 .btn svg{width:18px;height:18px}
 .btn.primary{background:var(--turf);color:var(--turf-ink);border-color:var(--turf)}
 .btn.danger{color:var(--bad);border-color:var(--bad);background:transparent}
+.btn.quiet{background:transparent;border-color:transparent;color:var(--muted)}
+.btn.quiet:hover{background:var(--surface-2);color:var(--fg)}
 .btn.small{padding:6px 10px;font-size:.8rem}
 .btn:disabled{opacity:.5;cursor:default}
 .actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}

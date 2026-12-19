@@ -135,7 +135,7 @@ export function openImport() {
         r.reason ? h("span", { class: "t2 imp-note" }, r.reason) : null,
         r.alloc ? h("span", { class: "t2 imp-note" }, "→ " + r.alloc.map(a => `${qLabel(a.q)} ${fmt(a.amount)}`).join(", ")) : null,
         choiceSelect(r)),
-      h("span", { class: "amt " + (r.amount > 0 ? "pos" : "neg") }, (r.amount > 0 ? "+" : "−") + fmt(Math.abs(r.amount))))));
+      h("span", { class: "amt " + (r.amount > 0 ? "pos" : "out") }, (r.amount > 0 ? "+" : "−") + fmt(Math.abs(r.amount))))));
     const sug = rows.filter(r => r.choice).length;
     summary.textContent = `${rows.length} Umsätze` + (parsed.rows.length > MAX_ROWS ? ` (nur die ersten ${MAX_ROWS})` : "")
       + (parsed.skipped ? ` · ${parsed.skipped} übersprungen (leer, ausstehend oder storniert)` : "")

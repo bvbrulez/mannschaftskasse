@@ -174,11 +174,11 @@ Die Startseite zeigt die Lage der Kasse auf einen Blick.
 **Kassenstand**
 Summe aus Bankkonto und PayPal in großer Schrift. Darunter:
 - **Verlauf** als Linie: Kassenstand am Start und am Ende jedes Monats bis heute; der goldene Punkt ist der heutige Stand. Die Zeile darunter nennt die Veränderung seit dem Start („Seit 01.01.2027: −90,00 €“). Mit dem Finger oder der Maus über die Linie fahren (oder sie antippen und die Pfeiltasten nutzen) zeigt Monat und Stand („Ende Januar 2027 · 1.230,00 €“). Die Höhe ist so gewählt, dass kleine Schwankungen klein aussehen: Die sichtbare Spanne umfasst mindestens ein Viertel des Höchststands. Die Linie erscheint ab dem Ende des ersten Monats.
-- **Aufteilung** als dünner geteilter Balken (weiß Bankkonto, gold PayPal), die Anteile stehen in Prozent an den Kontonamen, darunter die beiden Einzelstände.
+- **Aufteilung** als dünner geteilter Balken (weiß Bankkonto, gold PayPal), die Anteile stehen in Prozent an den Kontonamen, darunter die beiden Einzelstände. Liegt das ganze Geld auf einem Konto, fällt der Balken weg; die Prozente an den Kontonamen bleiben.
 
 **Aktuelles Quartal**
-- Einnahmen, Ausgaben und Saldo des laufenden Quartals (vor dem Start: des ersten Quartals)
-- **Offene Beiträge:** Summe aller bereits fälligen, aber nicht bezahlten Beiträge
+- Einnahmen (grün), Ausgaben und Saldo des laufenden Quartals (vor dem Start: des ersten Quartals)
+- **Offene Beiträge:** Summe aller bereits fälligen, aber nicht bezahlten Beiträge, in Orange
 - Anzahl der Mitglieder und Beitragshöhe
 - Beim Kassenwart: Knöpfe „Ausgabe“ und „Einnahme“ sowie der Hinweis **„n Ausgaben ohne Beleg“**. Ein Tippen darauf öffnet die Buchungen, gefiltert auf Ausgaben ohne Beleg.
 
@@ -208,8 +208,9 @@ Die Beitragsübersicht für alle Mitglieder.
 |---|---|
 | **✓ bezahlt** | Beitrag vollständig eingegangen |
 | **20,00 € von 30,00 €** | Teilzahlung |
-| **offen** | Quartal hat begonnen, nichts bezahlt |
-| **ab 01.04.** | Quartal hat noch nicht begonnen |
+| **offen** (orange gefüllt) | Ein früheres Quartal ist nicht bezahlt: echter Rückstand |
+| **offen** (orange umrandet) | Das laufende Quartal ist noch nicht bezahlt; es ist fällig, aber noch kein Rückstand |
+| **ab 01.04.** | Quartal hat noch nicht begonnen (in der Tabelle als blasser Text) |
 | **–** | Mitglied ist in diesem Quartal nicht beitragspflichtig (vor Eintritt oder nach Austritt) |
 
 ### Zahlung verbuchen (Kassenwart)
@@ -233,17 +234,19 @@ Die Filter stehen als runde Chips in einer Zeile über der Liste. Jeder Chip zei
 | Konto | Beide Konten, Bankkonto, PayPal (eine Umbuchung erscheint bei beiden Konten) |
 | Beleg | Mit und ohne Beleg, Mit Beleg, Ohne Beleg (nur Ausgaben) |
 
+Beim Kassenwart stehen über den Filtern die Knöpfe. **Ausgabe** und **Einnahme** sind als Knöpfe hervorgehoben; **Import**, **CSV** und (auf dem Computer) **Umbuchung** stehen als schlichte Textknöpfe daneben, weil sie seltener gebraucht werden.
+
 Darunter steht in einer Zeile, wie viele Buchungen die Auswahl hat und wie viel davon Einnahmen und Ausgaben sind („2 Buchungen · Einnahmen 30,00 € · Ausgaben 120,00 €“).
 
 ### Darstellung einer Buchung
-- Symbol: Pfeil nach unten (Einnahme, grün), Pfeil nach oben (Ausgabe), Doppelpfeil (Umbuchung)
+- Symbol: Pfeil nach unten (Einnahme, grün), Pfeil nach oben (Ausgabe, grau), Doppelpfeil (Umbuchung)
 - Beschreibung, bei Beleg mit Büroklammer
 - Unterzeile, das Wichtigste zuerst (auf dem Handy wird sie am Ende abgeschnitten):
   - Beitrag: Datum · Mitglied · Quartal · „auf“ Konto, z. B. „10.01. · Muster, Anton · Q1 2027 · auf Bankkonto“
   - Ausgabe: Datum · „an“ Empfänger · Kategorie · „von“ Konto, z. B. „01.02. · an UHC · Platzmiete · von Bankkonto“
   - andere Einnahme: Datum · Kategorie · „auf“ Konto
   - Umbuchung: Datum · Konto → Konto
-- Betrag mit **+** oder **−**
+- Betrag mit **+** (grün) oder **−** (in normaler Schriftfarbe)
 
 Der Kassenwart öffnet eine Buchung zum Bearbeiten. Prinzen öffnen Buchungen mit Beleg, um den Beleg zu sehen.
 
@@ -558,7 +561,8 @@ Belege selbst liegen im Dateispeicher der Seite und werden über ihre `id` anges
 | `downloads` | Speichern von CSV und Kassenbericht |
 
 - **Schriften:** Outfit (Überschriften, Beträge) und Inter (Text) von Google Fonts; Beträge mit gleich breiten Ziffern
-- **Farben:** Weinrot `#8c0b3b` als Hauptfarbe, Gold `#e8b64a` als Akzent; alle Farben als Variablen, mit eigener dunkler Variante
+- **Farben:** Weinrot `#8c0b3b` als Hauptfarbe, Gold `#e8b64a` als Akzent; alle Farben als Variablen, mit eigener dunkler Variante. Grün steht für Einnahmen und Bezahltes. Orange ist für das reserviert, worum sich der Kassenwart kümmern muss: offene Beiträge und Fehler. Ausgaben sind ein normaler Vorgang und stehen deshalb in normaler Schriftfarbe mit Minuszeichen.
+- **Beschriftungen:** in normaler Schreibweise statt gesperrter Großbuchstaben („Kassenstand“, „Aktuelles Quartal“, Monatsüberschriften, Tabellenköpfe). Auf dem Computer nutzen beide Zeilen der Übersicht dasselbe Spaltenraster, damit die Karten untereinander fluchten; in den Kennzahl-Kacheln stehen die Beträge auf einer Höhe, auch wenn eine Beschriftung umbricht.
 - **Bewegung:** Federphysik nach Apples Gestaltungsrichtlinien. Das Blatt folgt dem Finger, übernimmt beim Loslassen dessen Geschwindigkeit und lässt sich jederzeit unterbrechen.
 - **Ladeverhalten:** Ist der Speicher nach 10 Sekunden nicht erreichbar, erscheint ein Hinweis; die Seite versucht es weiter.
 - **Sicherheit:** Alle Inhalte werden als Text eingefügt, nie als HTML. Im exportierten Bericht werden Sonderzeichen maskiert.

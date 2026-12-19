@@ -66,9 +66,9 @@ export function viewOverview() {
     h("div", null, h("div", { class: "lbl" }, "Kassenstand"), h("div", { class: "big amt" }, fmt(total))),
     trend(),
     // Aufteilung auf die Konten: dünner geteilter Balken, Anteile stehen an den Kontonamen
-    h("div", { class: "split", role: "img", id: "split", title: `Bankkonto ${pct(Math.max(0, b.bank), pos)} · PayPal ${pct(Math.max(0, b.paypal), pos)}`,
+    b.bank > 0 && b.paypal > 0 ? h("div", { class: "split", role: "img", id: "split", title: `Bankkonto ${pct(Math.max(0, b.bank), pos)} · PayPal ${pct(Math.max(0, b.paypal), pos)}`,
       "aria-label": `Aufteilung: Bankkonto ${fmt(b.bank)} (${pct(Math.max(0, b.bank), pos)}), PayPal ${fmt(b.paypal)} (${pct(Math.max(0, b.paypal), pos)})` },
-      b.bank > 0 ? h("span", { class: "b", style: `flex-grow:${b.bank}` }) : null, b.paypal > 0 ? h("span", { class: "p", style: `flex-grow:${b.paypal}` }) : null),
+      b.bank > 0 ? h("span", { class: "b", style: `flex-grow:${b.bank}` }) : null, b.paypal > 0 ? h("span", { class: "p", style: `flex-grow:${b.paypal}` }) : null) : null,
     h("div", { class: "accts" },
       h("div", { class: "acct", style: "--dot:var(--turf-ink)" }, h("span", null, "Bankkonto", h("i", null, pct(Math.max(0, b.bank), pos))), h("b", { class: "amt" }, fmt(b.bank))),
       h("div", { class: "acct", style: "--dot:var(--ball)" }, h("span", null, "PayPal", h("i", null, pct(Math.max(0, b.paypal), pos))), h("b", { class: "amt" }, fmt(b.paypal)))));
@@ -81,7 +81,7 @@ export function viewOverview() {
       S.owner ? h("div", { class: "actions desk" }, h("button", { class: "btn", type: "button", onclick: () => openTx({ type: "out" }) }, icon("out"), "Ausgabe"), h("button", { class: "btn primary", type: "button", onclick: () => openTx({ type: "in" }) }, icon("in"), "Einnahme")) : null),
     h("div", { class: "kpis" },
       h("div", { class: "kpi" }, h("span", null, "Einnahmen"), h("b", { class: "pos amt" }, fmt(inQ))),
-      h("div", { class: "kpi" }, h("span", null, "Ausgaben"), h("b", { class: "neg amt" }, fmt(outQ))),
+      h("div", { class: "kpi" }, h("span", null, "Ausgaben"), h("b", { class: "out amt" }, fmt(outQ))),
       h("div", { class: "kpi" }, h("span", null, "Saldo"), h("b", { class: "amt" }, fmt(inQ - outQ))),
       h("div", { class: "kpi" }, h("span", null, "Offene Beiträge"), h("b", { class: "amt " + (od.sum ? "neg" : "") }, fmt(od.sum)))),
     h("p", { class: "sub" }, `${S.members.length} Mitglieder · Beitrag ${fmt(feeFor(fq))} pro Quartal`, ...feeHistory().filter(e => e.from > fq).slice(0, 1).map(e => ` · ab ${qLabel(e.from)}: ${fmt(e.fee)}`)),
@@ -110,7 +110,7 @@ export function viewOverview() {
   const rows = shown.map(q => {
     const i = sumOf("in", t => qOf(t.date) === q), o = sumOf("out", t => qOf(t.date) === q);
     run += i - o;
-    return h("tr", null, h("td", null, qLabel(q)), h("td", { class: "r pos hide-sm" }, fmt(i)), h("td", { class: "r neg hide-sm" }, fmt(o)), h("td", { class: "r" }, fmt(i - o)), h("td", { class: "r" }, h("b", null, fmt(run))));
+    return h("tr", null, h("td", null, qLabel(q)), h("td", { class: "r pos hide-sm" }, fmt(i)), h("td", { class: "r hide-sm" }, fmt(o)), h("td", { class: "r" }, fmt(i - o)), h("td", { class: "r" }, h("b", null, fmt(run))));
   });
   const histCard = h("section", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, "Verlauf nach Quartal"), h("span", { class: "sub" }, `Start: ${fmt((S.settings.openingBank || 0) + (S.settings.openingPaypal || 0))}`)),
     h("div", { style: "overflow-x:auto" }, h("table", { class: "qtab" }, h("thead", null, h("tr", null, h("th", null, "Quartal"), h("th", { class: "r hide-sm" }, "Einnahmen"), h("th", { class: "r hide-sm" }, "Ausgaben"), h("th", { class: "r" }, "Saldo"), h("th", { class: "r" }, "Stand"))), h("tbody", null, rows,

@@ -4,7 +4,7 @@
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
 th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--rule);white-space:nowrap}
 tbody tr:last-child td{border-bottom:0}
-th{font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);font-weight:600;background:var(--surface-2)}
+th{font-size:.8rem;color:var(--muted);font-weight:600;background:var(--surface-2)}
 .matrix th:first-child,.matrix td:first-child{position:sticky;left:0;background:var(--surface);z-index:1;font-weight:600}
 .matrix th:first-child{background:var(--surface-2)}
 .matrix td{padding:6px 8px}

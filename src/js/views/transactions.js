@@ -24,7 +24,7 @@ export function txItem(t) {
   const inner = [
     h("div", { class: "ic " + cls }, icon(t.type === "in" ? "in" : t.type === "out" ? "out" : "swap")),
     h("div", { class: "txt" }, h("span", { class: "t1" }, t.note || (t.type === "transfer" ? "Umbuchung" : t.category), hasRc(t) ? icon("clip", "i mini") : null), h("span", { class: "t2" }, `${fmtDate(t.date).slice(0, 6)} · ${meta}`)),
-    h("span", { class: "amt " + (cls === "in" ? "pos" : cls === "out" ? "neg" : "") }, (t.type === "out" ? "−" : t.type === "in" ? "+" : "") + fmt(t.amount))];
+    h("span", { class: "amt " + (cls === "in" ? "pos" : cls === "out" ? "out" : "") }, (t.type === "out" ? "−" : t.type === "in" ? "+" : "") + fmt(t.amount))];
   const label = `${t.note || t.category}, ${fmt(t.amount)}${hasRc(t) ? ", mit Beleg" : ""}`;
   if (S.owner) return h("button", { class: "item", type: "button", "aria-label": "Buchung bearbeiten: " + label, onclick: () => openTx(t) }, inner);
   return hasRc(t) ? h("button", { class: "item", type: "button", "aria-label": "Beleg ansehen: " + label, onclick: () => showReceipts(t) }, inner) : h("div", { class: "item" }, inner);
@@ -57,12 +57,12 @@ export function viewTx() {
   return h("section", { class: "card" },
     h("div", { class: "card-h" }, h("h2", null, "Buchungen"),
       S.owner ? h("div", { class: "actions" },
-        h("button", { class: "btn", type: "button", onclick: () => openImport() }, icon("up"), "Import"),
-        S.dl ? h("button", { class: "btn", type: "button", onclick: () => exportCsv(list) }, icon("dl"), "CSV") : null,
-        h("button", { class: "btn desk", type: "button", onclick: () => openTx({ type: "transfer" }) }, icon("swap"), "Umbuchung"),
+        h("button", { class: "btn quiet", type: "button", onclick: () => openImport() }, icon("up"), "Import"),
+        S.dl ? h("button", { class: "btn quiet", type: "button", onclick: () => exportCsv(list) }, icon("dl"), "CSV") : null,
+        h("button", { class: "btn quiet desk", type: "button", onclick: () => openTx({ type: "transfer" }) }, icon("swap"), "Umbuchung"),
         h("button", { class: "btn desk", type: "button", onclick: () => openTx({ type: "out" }) }, icon("out"), "Ausgabe"),
         h("button", { class: "btn primary desk", type: "button", onclick: () => openTx({ type: "in" }) }, icon("in"), "Einnahme")) : null),
     filters,
-    list.length ? h("p", { class: "sums", id: "txSums" }, h("span", null, `${list.length} ${list.length === 1 ? "Buchung" : "Buchungen"}`), " · ", h("span", null, "Einnahmen ", h("b", { class: "pos amt" }, fmt(sIn))), " · ", h("span", null, "Ausgaben ", h("b", { class: "neg amt" }, fmt(sOut)))) : null,
+    list.length ? h("p", { class: "sums", id: "txSums" }, h("span", null, `${list.length} ${list.length === 1 ? "Buchung" : "Buchungen"}`), " · ", h("span", null, "Einnahmen ", h("b", { class: "pos amt" }, fmt(sIn))), " · ", h("span", null, "Ausgaben ", h("b", { class: "out amt" }, fmt(sOut)))) : null,
     body);
 }
