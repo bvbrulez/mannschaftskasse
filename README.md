@@ -629,6 +629,8 @@ tests/
 │   └── rules.test.mjs         Wer was lesen und schreiben darf, Protokoll, Zeitstempel
 ├── e2e/                       Browser-Tests (Playwright) auf Handy- und Desktop-Breite
 │   ├── mock.js                Ersatz für den claude.ai-Speicher, mit denselben Zugriffsregeln
+│   ├── responsive.spec.js     Alle Ansichten in 320, 360, 768, 844 (quer), 1000 und 1600 px: nichts ragt
+│   │                          seitlich heraus, Kopfzeile ohne Überlappung, passende Navigation
 │   ├── flows.spec.js          Abläufe von Anfang bis Ende: Beitrag verbuchen, Umbuchung, Bearbeiten,
 │   │                          Eingabeprüfung, CSV-Export, Austritt, Leserechte der Prinzen
 │   ├── pages.spec.js          Pages-Variante gegen einen nachgebildeten Supabase-Server
