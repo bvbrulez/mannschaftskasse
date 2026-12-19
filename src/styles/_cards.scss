@@ -1,4 +1,5 @@
 // Karten, Kassenstand, Kennzahlen, Fortschritts- und Kategoriebalken
+@use "breakpoints" as *;
 /* ---- Karten & Bausteine ---- */
 .card{background:var(--surface);border-radius:16px;box-shadow:var(--shadow);padding:18px;display:grid;gap:14px;min-width:0;align-content:start}
 .card-h{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
@@ -48,3 +49,8 @@ main #view>*{min-width:0}
 .bar .lab{display:flex;justify-content:space-between;gap:8px;font-size:.9rem}
 .bar .track{height:8px;background:var(--idle);border-radius:99px;overflow:hidden}
 .bar .fill{height:100%;background:var(--bar-fill);border-radius:99px}
+/* Schmale Handys: Beträge in den Kacheln etwas kleiner statt abgeschnitten („1.200,0…“) */
+@media (max-width: $bp-small){
+  .kpi b{font-size:1.1rem}
+  .acct span{white-space:nowrap;font-size:.76rem}
+}

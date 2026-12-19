@@ -28,3 +28,10 @@ button.item:hover{background:var(--surface-2)}
 // „Alle anzeigen“ unter einer gekürzten Liste
 .list .more{display:block;width:100%;margin-top:4px;padding:12px;border:0;border-radius:10px;background:transparent;color:var(--bar-fill);font:600 .9rem var(--font-body);cursor:pointer}
 .list .more:hover{background:var(--surface-2)}
+
+/* Schmale Handys: Titel und Unterzeile dürfen zweizeilig werden, statt nach wenigen Buchstaben
+   abzubrechen; die Glocke ist nur Schmuck (die ganze Zeile öffnet die Erinnerung) und fällt weg */
+@media (max-width: 420px){
+  .item .t1,.item .t2{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow-wrap:break-word;hyphens:auto}
+}
+@media (max-width: 360px){.item .ic.bell{display:none}.item{gap:10px}.item>.ic{width:34px;height:34px}.item>.ic svg{width:18px;height:18px}.item>.ic.av{font-size:.78rem}}

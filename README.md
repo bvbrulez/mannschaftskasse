@@ -142,6 +142,8 @@ Die App merkt sich auf jedem Gerät, welche Ansicht zuletzt offen war.
 
 Die Grenze liegt bei 1000 px, weil Wappen, Mannschaftsname, sechs Reiter und das Rollen-Abzeichen erst ab dieser Breite nebeneinander passen. Ein Tablet hochkant (768 px) oder ein quer gehaltenes Handy bekommt deshalb die Handy-Ansicht in voller Breite: eine Spalte, Leiste unten, Dialoge als Blatt von unten.
 
+**Schmale Handys (bis 420 px):** Titel und Unterzeilen in Listen dürfen zweizeilig werden, statt nach wenigen Buchstaben abgeschnitten zu werden. Bezeichnungen in Tabellen (z. B. lange Empfängernamen im Bericht) brechen um, Beträge nie. Die Beträge in den Kacheln werden etwas kleiner statt „1.200,0…“. Bis 360 px fällt bei „Wer muss noch zahlen?“ die Glocke weg (die ganze Zeile öffnet ohnehin die Erinnerung), und die Symbole links werden kleiner. Nichts ragt seitlich über den Bildschirm hinaus; das prüft ein Test für 320 px bis 1600 px.
+
 ### Plus-Knopf
 Auf dem Handy sitzt rechts unten ein runder **+**-Knopf (nur beim Kassenwart). Er öffnet sofort eine neue Ausgabe; Einnahme oder Umbuchung wählt man oben im Formular.
 

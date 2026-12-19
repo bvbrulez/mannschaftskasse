@@ -92,7 +92,7 @@ export function viewOverview() {
   const openCard = h("section", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, "Wer muss noch zahlen?"), debtors.length ? h("span", { class: "pill open" }, `${debtors.length} offen`) : null),
     debtors.length ? h("div", { class: "list", id: "debtors" }, (debtors.length > SHORT + 1 && !S.allDebtors ? debtors.slice(0, SHORT) : debtors).map(x => {
       const inner = [avatar(x.m), h("div", { class: "txt" }, h("span", { class: "t1" }, x.m.name), h("span", { class: "t2" }, x.items.map(i => qLabel(i.q)).join(", "))), h("span", { class: "amt neg" }, fmt(x.sum)),
-        S.owner ? h("span", { class: "ic", style: "width:32px;height:32px;border-radius:10px", title: "Erinnerung" }, icon("bell")) : null];
+        S.owner ? h("span", { class: "ic bell", style: "width:32px;height:32px;border-radius:10px", title: "Erinnerung" }, icon("bell")) : null];
       return S.owner ? h("button", { class: "item", type: "button", "aria-label": `Erinnerung an ${x.m.name} vorbereiten`, onclick: () => openReminder(x.m) }, inner) : h("div", { class: "item" }, inner);
     }), debtors.length > SHORT + 1 ? h("button", { class: "more", type: "button", id: "debtorsMore", "aria-expanded": String(!!S.allDebtors), onclick: () => { S.allDebtors = !S.allDebtors; render(); } },
       S.allDebtors ? "Weniger anzeigen" : `Alle ${debtors.length} anzeigen`) : null)
@@ -113,7 +113,7 @@ export function viewOverview() {
     return h("tr", null, h("td", null, qLabel(q)), h("td", { class: "r pos hide-sm" }, fmt(i)), h("td", { class: "r neg hide-sm" }, fmt(o)), h("td", { class: "r" }, fmt(i - o)), h("td", { class: "r" }, h("b", null, fmt(run))));
   });
   const histCard = h("section", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, "Verlauf nach Quartal"), h("span", { class: "sub" }, `Start: ${fmt((S.settings.openingBank || 0) + (S.settings.openingPaypal || 0))}`)),
-    h("div", { style: "overflow-x:auto" }, h("table", null, h("thead", null, h("tr", null, h("th", null, "Quartal"), h("th", { class: "r hide-sm" }, "Einnahmen"), h("th", { class: "r hide-sm" }, "Ausgaben"), h("th", { class: "r" }, "Saldo"), h("th", { class: "r" }, "Stand"))), h("tbody", null, rows,
+    h("div", { style: "overflow-x:auto" }, h("table", { class: "qtab" }, h("thead", null, h("tr", null, h("th", null, "Quartal"), h("th", { class: "r hide-sm" }, "Einnahmen"), h("th", { class: "r hide-sm" }, "Ausgaben"), h("th", { class: "r" }, "Saldo"), h("th", { class: "r" }, "Stand"))), h("tbody", null, rows,
       later.length ? h("tr", { class: "later" }, h("td", { colspan: "5" }, `${later.length === 1 ? qLabel(later[0]) : `${qLabel(later[0])} bis ${qLabel(later[later.length - 1])}`}: noch nicht begonnen`)) : null))));
 
   return [h("div", { class: "cols hero-row" }, hero, quarter), h("div", { class: "cols two" }, openCard, h("div", { class: "cols" }, catCard, histCard))];

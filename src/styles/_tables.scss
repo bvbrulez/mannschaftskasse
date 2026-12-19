@@ -18,3 +18,12 @@ td.r,th.r{text-align:right}
 
 /* Künftige Quartale: eine blasse Sammelzeile statt Nullzeilen */
 tr.later td{color:var(--muted);font-size:.85rem;font-style:italic}
+
+/* Schmale Handys: Bezeichnungen (erste Spalte) dürfen umbrechen, Beträge nie;
+   etwas weniger Innenabstand, damit drei Spalten in 320 px passen */
+table:not(.matrix) td:first-child{white-space:normal;overflow-wrap:break-word;hyphens:auto}
+/* Quartalstabelle: „Q1 2027“ nie umbrechen, auf schmalen Handys etwas kleiner */
+.qtab td:first-child{white-space:nowrap}
+@media (max-width: 420px){.qtab{font-size:.88rem}.qtab th,.qtab td{padding:8px 6px}}
+tr.later td{white-space:normal}
+@media (max-width: 420px){th,td{padding:9px 8px}}
