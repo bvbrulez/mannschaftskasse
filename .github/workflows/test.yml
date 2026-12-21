@@ -2,6 +2,7 @@ name: Tests
 
 on:
   push:
+    branches: ["**"]   # nicht für Versions-Tags, der Commit ist dann schon getestet
   pull_request:
 
 jobs:

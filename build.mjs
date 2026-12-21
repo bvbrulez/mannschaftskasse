@@ -38,7 +38,12 @@ async function build() {
     define: { __SUPABASE__: JSON.stringify(pages ? supabaseConfig() : null), __PAGES__: JSON.stringify(pages) },
   })).outputFiles[0].text;
   if (/<\/script/i.test(js) || /<\/style/i.test(css)) throw new Error("Code enthält </script> oder </style>");
+  const { version } = JSON.parse(fs.readFileSync("package.json", "utf8"));
+  // Zeitpunkt des Bauens in deutscher Zeit, auch auf den GitHub-Servern (UTC)
+  const built = new Date().toLocaleString("de-DE", { timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   let html = fs.readFileSync("src/index.html", "utf8")
+    .replace("{{version}}", version)
+    .replace("{{built}}", built)
     .replace("/* @styles */", () => "\n" + css + "\n")
     .replace("/* @scripts */", () => "\n" + js);
   // GitHub Pages: vollständiges Dokument, UHC-Wappen im Kopf und als Favicon (Dateien aus assets/pages).

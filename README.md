@@ -669,6 +669,22 @@ Die Unit-Tests stellen die Uhr fest auf den 10. Mai 2027 und prüfen damit alles
 
 `dist/` und `dist-pages/` sind nicht im Repository; die Dateien entstehen beim Bauen.
 
+### Versionen
+
+Die Kasse nutzt [SemVer](https://semver.org/lang/de/) (`MAJOR.MINOR.PATCH`). Maßgeblich ist `version` in `package.json`; die Nummer steht in der Fußzeile der App, zusammen mit dem Zeitpunkt, zu dem dieser Stand gebaut wurde („Version 1.5.0 · 21.12.2026, 21:30 Uhr“).
+
+| Stelle | Steigt bei | Beispiel |
+|---|---|---|
+| **MAJOR** | Änderungen, nach denen jemand handeln muss oder alte Daten nicht mehr passen: neues Datenformat ohne Übergang, Pflicht-Migration, entfernte Funktion | 1.4.2 → 2.0.0 |
+| **MINOR** | neuen Funktionen, die Bestehendes weiter unterstützen | 1.4.2 → 1.5.0 |
+| **PATCH** | Fehlerbehebungen und kleinen Verbesserungen ohne neue Funktion | 1.4.2 → 1.4.3 |
+
+Reine Änderungen an Tests, README oder Workflows brauchen keine neue Version.
+
+1. Änderungen in `CHANGELOG.md` unter „Unveröffentlicht“ eintragen und alles committen.
+2. `npm version patch` (oder `minor`, `major`): erhöht die Nummer, setzt sie mit Datum ins `CHANGELOG.md` und legt Commit und Tag (`v1.5.0`) an. Steht unter „Unveröffentlicht“ nichts, bricht der Befehl ab. Dann mit `git checkout package.json package-lock.json` zurücksetzen.
+3. `git push --follow-tags`: Nach grünen Tests geht die Version auf GitHub Pages online.
+
 ### Skills für Claude Code
 `skills-lock.json` hält fest, welche Skills für Claude Code zum Projekt gehören, mit Quelle, Stand und Prüfsumme (derzeit `design-taste-frontend` aus `Leonxlnx/taste-skill`). Die Skill-Dateien selbst (`.agents/`, verlinkt nach `.claude/skills/`) sind rund 140 MB groß und deshalb nicht im Repository (`.gitignore`); sie werden nach dem Klonen anhand von `skills-lock.json` neu installiert.
 
@@ -729,7 +745,9 @@ Nach `npm run build` wird `dist/mannschaftskasse.html` über Claude Code an dies
 | `assets/pages/` | Pages-Variante: UHC-Wappen, Favicon, App-Symbole, `manifest.webmanifest` |
 | `src/js/app/install.js` | Hinweis bzw. Knopf „Als App aufs Handy legen“ |
 | `build.mjs` | Build-Skript |
-| `package.json` | Abhängigkeiten und Befehle (`build`, `watch`, `test`) |
+| `package.json` | Versionsnummer, Abhängigkeiten und Befehle (`build`, `watch`, `test`) |
+| `CHANGELOG.md` | Was sich in welcher Version geändert hat |
+| `scripts/changelog-version.mjs`, `.npmrc` | Helfer für `npm version` |
 | `.nvmrc` | Node-Version (26) für nvm, fnm und ähnliche Werkzeuge |
 | `skills-lock.json` | Skills für Claude Code (Dateien selbst nicht im Repository) |
 | `tests/`, `playwright.config.js` | Unit- und Browser-Tests |

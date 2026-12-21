@@ -1,4 +1,6 @@
 // Alle Ansichten laden ohne Fehler, Rollen sehen nur, was sie dürfen.
+import fs from "node:fs";
+import path from "node:path";
 import { test, expect, go, seed } from "./fixtures.js";
 
 const VIEWS = ["Übersicht", "Beiträge", "Buchungen", "Bericht", "Mitglieder"];
@@ -167,4 +169,10 @@ test("Verlauf: Punkte liegen nach Datum, auch am ersten Tag und am Monatsersten"
     await go(page, "Bericht"); await go(page, "Übersicht");
     expect(await xs()).toEqual(days.map(d => Number((d / days.at(-1) * 300).toFixed(1))));
   }
+});
+
+test("Fußzeile zeigt die Version aus package.json und den Zeitpunkt des Bauens", async ({ page, openApp }) => {
+  const { version } = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../package.json"), "utf8"));
+  await openApp();
+  await expect(page.locator("#version")).toHaveText(new RegExp(`^Version ${version.replaceAll(".", "\\.")} · \\d{2}\\.\\d{2}\\.\\d{4}, \\d{2}:\\d{2} Uhr$`));
 });
