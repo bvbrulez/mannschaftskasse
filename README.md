@@ -57,7 +57,7 @@ Einrichtung der Pages-Variante: siehe [Abschnitt 19](#19-github-pages-mit-supaba
 | Import | Kontoauszüge von Bank und PayPal als CSV, mit Vorschlägen für jede Buchung |
 | Export | Buchungen als CSV, Kassenbericht als druckfertige HTML-Datei oder als Text |
 | Sicherheit | Löschen lässt sich rückgängig machen; Geburtsdatum und Telefon sieht nur der Kassenwart |
-| Geräte | Handy, Tablet und Computer, heller und dunkler Modus |
+| Geräte | Handy, Tablet und Computer, dunkles Design, per Schalter oben auf hell umstellbar |
 
 Die App ist eine einzelne Webseite auf claude.ai. Es muss nichts installiert werden. Änderungen des Kassenwarts erscheinen bei allen, die die Seite geöffnet haben, sofort und ohne Neuladen.
 
@@ -129,7 +129,8 @@ Nach „Weiter zu den Mitgliedern“ springt die App in die Mitgliederliste. Dor
 
 ### Kopfbereich
 - Krone als Wappen, darüber „Mannschaftskasse · im UHC“, darunter der Mannschaftsname
-- Rechts die eigene Rolle (Kassenwart oder Prinz)
+- Rechts der Schalter **hell/dunkel** (Sonne/Mond), für Kassenwart und Prinzen. Ohne eigene Wahl ist die App dunkel, auch wenn das Gerät auf hell steht; die Wahl merkt sich jedes Gerät für sich.
+- Daneben die eigene Rolle (Kassenwart oder Prinz); auf schmalen Handys (bis 420 px) ausgeblendet
 - Kopf- und Fußleiste sind halbtransparent; der Inhalt scrollt sichtbar darunter durch
 
 ### Navigation
@@ -140,7 +141,7 @@ Nach „Weiter zu den Mitgliedern“ springt die App in die Mitgliederliste. Dor
 
 Die App merkt sich auf jedem Gerät, welche Ansicht zuletzt offen war.
 
-Die Grenze liegt bei 1000 px, weil Wappen, Mannschaftsname, sechs Reiter und das Rollen-Abzeichen erst ab dieser Breite nebeneinander passen. Ein Tablet hochkant (768 px) oder ein quer gehaltenes Handy bekommt deshalb die Handy-Ansicht in voller Breite: eine Spalte, Leiste unten, Dialoge als Blatt von unten.
+Die Grenze liegt bei 1000 px, weil Wappen, Mannschaftsname, sechs Reiter, der Schalter hell/dunkel und das Rollen-Abzeichen erst ab dieser Breite nebeneinander passen. Ein Tablet hochkant (768 px) oder ein quer gehaltenes Handy bekommt deshalb die Handy-Ansicht in voller Breite: eine Spalte, Leiste unten, Dialoge als Blatt von unten.
 
 **Schmale Handys (bis 420 px):** Titel und Unterzeilen in Listen dürfen zweizeilig werden, statt nach wenigen Buchstaben abgeschnitten zu werden. Bezeichnungen in Tabellen (z. B. lange Empfängernamen im Bericht) brechen um, Beträge nie. Die Beträge in den Kacheln werden etwas kleiner statt „1.200,0…“. Bis 360 px fällt bei „Wer muss noch zahlen?“ die Glocke weg (die ganze Zeile öffnet ohnehin die Erinnerung), und die Symbole links werden kleiner. Nichts ragt seitlich über den Bildschirm hinaus; das prüft ein Test für 320 px bis 1600 px.
 
@@ -561,7 +562,7 @@ Belege selbst liegen im Dateispeicher der Seite und werden über ihre `id` anges
 | `downloads` | Speichern von CSV und Kassenbericht |
 
 - **Schriften:** Outfit (Überschriften, Beträge) und Inter (Text) von Google Fonts; Beträge mit gleich breiten Ziffern
-- **Farben:** Weinrot `#8c0b3b` als Hauptfarbe, Gold `#e8b64a` als Akzent; alle Farben als Variablen, mit eigener dunkler Variante. Grün steht für Einnahmen und Bezahltes. Orange ist für das reserviert, worum sich der Kassenwart kümmern muss: offene Beiträge und Fehler. Ausgaben sind ein normaler Vorgang und stehen deshalb in normaler Schriftfarbe mit Minuszeichen.
+- **Farben:** Standard ist das dunkle Design, unabhängig von der Geräteeinstellung: fast schwarzer Grund `#0f0a0c`, Weinrot `#a60a43` für Kassenstand und Aktionen, Gold `#f0c86a` als Akzent. Der Schalter in der Kopfzeile stellt auf das helle Design um (Weinrot `#8c0b3b`, Gold `#e8b64a`); die Wahl wird pro Gerät gespeichert. Alle Farben als Variablen in `_tokens.scss`. Der exportierte Kassenbericht ist immer hell, weil er gedruckt wird. Grün steht für Einnahmen und Bezahltes. Orange ist für das reserviert, worum sich der Kassenwart kümmern muss: offene Beiträge und Fehler. Ausgaben sind ein normaler Vorgang und stehen deshalb in normaler Schriftfarbe mit Minuszeichen.
 - **Beschriftungen:** in normaler Schreibweise statt gesperrter Großbuchstaben („Kassenstand“, „Aktuelles Quartal“, Monatsüberschriften, Tabellenköpfe). Auf dem Computer nutzen beide Zeilen der Übersicht dasselbe Spaltenraster, damit die Karten untereinander fluchten; in den Kennzahl-Kacheln stehen die Beträge auf einer Höhe, auch wenn eine Beschriftung umbricht.
 - **Bewegung:** Federphysik nach Apples Gestaltungsrichtlinien. Das Blatt folgt dem Finger, übernimmt beim Loslassen dessen Geschwindigkeit und lässt sich jederzeit unterbrechen.
 - **Ladeverhalten:** Ist der Speicher nach 10 Sekunden nicht erreichbar, erscheint ein Hinweis; die Seite versucht es weiter.
@@ -575,7 +576,7 @@ src/
 ├── styles/
 │   ├── main.scss              Einstieg; Reihenfolge der @use = Kaskade
 │   ├── _breakpoints.scss      Umbruchpunkte ($bp-desk 1000px, $bp-small 420px)
-│   ├── _tokens.scss           Farben und Schriften, hell und dunkel
+│   ├── _tokens.scss           Farben (dunkel und hell) und Schriften
 │   ├── _base.scss             Reset, Typografie, Seitenrand
 │   ├── _appbar.scss           Kopfzeile
 │   ├── _bottomnav.scss        Leiste unten und Plus-Knopf
@@ -610,6 +611,7 @@ src/
     │   └── sheet.js           Blatt mit Federphysik
     ├── app/
     │   ├── router.js          Navigation und Rendern
+    │   ├── theme.js           Schalter hell/dunkel
     │   └── export.js          CSV-Export
     ├── views/                 overview, dues, transactions, members, settings, report
     └── dialogs/               transaction-form, receipts, member-form, member-detail, reminder, import
@@ -634,7 +636,8 @@ tests/
 ├── e2e/                       Browser-Tests (Playwright) auf Handy- und Desktop-Breite
 │   ├── mock.js                Ersatz für den claude.ai-Speicher, mit denselben Zugriffsregeln
 │   ├── responsive.spec.js     Alle Ansichten in 320, 360, 768, 844 (quer), 1000 und 1600 px: nichts ragt
-│   │                          seitlich heraus, Kopfzeile ohne Überlappung, passende Navigation
+│   │                          seitlich heraus, Kopfzeile ohne Überlappung, passende Navigation;
+│   │                          Schalter hell/dunkel
 │   ├── flows.spec.js          Abläufe von Anfang bis Ende: Beitrag verbuchen, Umbuchung, Bearbeiten,
 │   │                          Eingabeprüfung, CSV-Export, Austritt, Leserechte der Prinzen
 │   ├── pages.spec.js          Pages-Variante gegen einen nachgebildeten Supabase-Server
@@ -657,7 +660,7 @@ npm run test:db      # nur die Zugriffsregeln der Supabase-Datenbank
 npm run test:e2e     # nur die Browser-Tests (braucht Google Chrome)
 ```
 
-Die Unit-Tests stellen die Uhr fest auf den 10. Mai 2027 und prüfen damit alles, was vom Datum abhängt: welche Quartale fällig sind, Ein- und Austritt, Teil- und Überzahlungen, die Reihenfolge der Schuldner, ab wann eine Beitragsänderung gilt. Die Browser-Tests prüfen alle Ansichten für Kassenwart und Prinz, Buchungen erfassen, bearbeiten und löschen mit Rückgängig, Umbuchungen (Gesamtstand bleibt gleich), Beiträge direkt aus der Beitragsansicht verbuchen, die Eingabeprüfung im Formular, den CSV-Export (Spalten, Vorzeichen, Anführungszeichen, Filter), den Austritt eines Mitglieds, dass Prinzen nur Belege ansehen und nichts bearbeiten können, Beitragsänderungen nur für die Zukunft, den Datenschutz bei Mitgliedern und den Import von Sparkassen- und PayPal-Auszügen. Für die Pages-Variante prüfen sie Anmeldung mit Passwort (auch falsches Passwort), Code-Abfrage und Einrichtung für den Kassenwart (auch falscher Code), Konto ohne Rolle, Passwortwechsel, Lesen und Schreiben über Supabase und dass Prinzen keine privaten Daten bekommen. Die Datenbank-Tests spielen alle Migrationen zweimal in ein echtes Postgres (PGlite) ein und prüfen dort die Regeln für Anonyme, Fremde, Prinz und Kassenwart (mit und ohne Code), das Änderungsprotokoll und die Zeitstempel. Supabase selbst ist dabei nachgebaut (`tests/db/supabase-stub.sql`); Anmeldung, Realtime und der echte Speicherdienst sind nicht Teil dieser Tests. Auf GitHub laufen alle Tests bei jedem Push automatisch (`.github/workflows/test.yml`).
+Die Unit-Tests stellen die Uhr fest auf den 10. Mai 2027 und prüfen damit alles, was vom Datum abhängt: welche Quartale fällig sind, Ein- und Austritt, Teil- und Überzahlungen, die Reihenfolge der Schuldner, ab wann eine Beitragsänderung gilt. Die Browser-Tests prüfen alle Ansichten für Kassenwart und Prinz, Buchungen erfassen, bearbeiten und löschen mit Rückgängig, Umbuchungen (Gesamtstand bleibt gleich), Beiträge direkt aus der Beitragsansicht verbuchen, die Eingabeprüfung im Formular, den CSV-Export (Spalten, Vorzeichen, Anführungszeichen, Filter), den Austritt eines Mitglieds, dass Prinzen nur Belege ansehen und nichts bearbeiten können, Beitragsänderungen nur für die Zukunft, den Datenschutz bei Mitgliedern, den Import von Sparkassen- und PayPal-Auszügen und den Schalter hell/dunkel (Standard dunkel, Wahl bleibt nach dem Neuladen). Für die Pages-Variante prüfen sie Anmeldung mit Passwort (auch falsches Passwort), Code-Abfrage und Einrichtung für den Kassenwart (auch falscher Code), Konto ohne Rolle, Passwortwechsel, Lesen und Schreiben über Supabase und dass Prinzen keine privaten Daten bekommen. Die Datenbank-Tests spielen alle Migrationen zweimal in ein echtes Postgres (PGlite) ein und prüfen dort die Regeln für Anonyme, Fremde, Prinz und Kassenwart (mit und ohne Code), das Änderungsprotokoll und die Zeitstempel. Supabase selbst ist dabei nachgebaut (`tests/db/supabase-stub.sql`); Anmeldung, Realtime und der echte Speicherdienst sind nicht Teil dieser Tests. Auf GitHub laufen alle Tests bei jedem Push automatisch (`.github/workflows/test.yml`).
 
 `dist/` und `dist-pages/` sind nicht im Repository; die Dateien entstehen beim Bauen.
 
