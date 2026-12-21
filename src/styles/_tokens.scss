@@ -12,7 +12,7 @@
   --shadow:0 0 0 1px var(--rule);
   --bar-top:rgba(15,10,12,.8); --bar-bottom:rgba(26,18,22,.8); --bar-edge:rgba(255,255,255,.06); --bar-line:var(--rule); --bar-fill:#e8628f;
   --bar-solid:var(--bg); --bar-ink:var(--fg); --tabs-bg:var(--surface); --tabs-on:var(--idle); --nav-on:var(--ball);
-  --sheet-shadow:0 0 0 1px var(--rule),0 -10px 40px rgba(0,0,0,.5); --scrim-bg:rgba(5,2,3,.68);
+  --sheet-shadow:0 0 0 1px var(--rule),0 -10px 40px rgba(0,0,0,.5); --scrim-bg:rgba(5,2,3,.68); --toast-ok:#16794a;
   --font-display:"Outfit","Avenir Next",system-ui,sans-serif;
   --font-body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif;
   --nav-h:64px;
@@ -27,5 +27,5 @@
   --shadow:0 1px 2px rgba(60,10,30,.06),0 6px 20px rgba(60,10,30,.06);
   --bar-top:rgba(140,11,59,.84); --bar-bottom:rgba(255,255,255,.74); --bar-edge:rgba(255,255,255,.55); --bar-line:rgba(60,10,30,.08); --bar-fill:#a60a43;
   --bar-solid:var(--turf); --bar-ink:var(--turf-ink); --tabs-bg:rgba(0,0,0,.18); --tabs-on:rgba(255,255,255,.16); --nav-on:var(--hero-2);
-  --sheet-shadow:0 -10px 40px rgba(0,0,0,.25); --scrim-bg:rgba(4,18,22,.55);
+  --sheet-shadow:0 -10px 40px rgba(0,0,0,.25); --scrim-bg:rgba(4,18,22,.55); --toast-ok:#5ccf8e;
 }

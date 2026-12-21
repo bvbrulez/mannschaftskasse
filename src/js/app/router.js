@@ -1,4 +1,5 @@
 // Navigation und Rendern
+import { applyFlash } from "../core/flash.js";
 import { S, VIEWS } from "../core/state.js";
 import { h, icon } from "../ui/dom.js";
 import { viewDues } from "../views/dues.js";
@@ -45,4 +46,5 @@ export function render() {
   const views = { uebersicht: viewOverview, beitraege: viewDues, buchungen: viewTx, bericht: viewReport, mitglieder: viewMembers, einstellungen: () => viewSettings(false) };
   // Ansichten liefern einen Knoten oder eine Liste; fehlende Teile (null) nicht als Text „null“ ausgeben
   root.replaceChildren(...[].concat((views[S.view] || viewOverview)()).filter(n => n != null && n !== false));
+  applyFlash(root);
 }

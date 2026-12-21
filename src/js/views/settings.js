@@ -2,7 +2,7 @@
 import { go } from "../app/router.js";
 import { feeFor, feeHistory, firstChangeableQuarter, focusQuarter } from "../core/calc.js";
 import { centsToInput, fmt, qLabel, qNext, toCents } from "../core/format.js";
-import { S, toast } from "../core/state.js";
+import { S, toast, toastDone } from "../core/state.js";
 import { openDeleted } from "../dialogs/history.js";
 import { fmtIban } from "../dialogs/reminder.js";
 import { h, icon, opt } from "../ui/dom.js";
@@ -27,7 +27,7 @@ export function viewSettings(first) {
     const iban = v("setIban").replace(/\s+/g, "").toUpperCase();
     if (iban && !/^[A-Z]{2}\d{2}[A-Z0-9]{10,30}$/.test(iban)) return showErr(err, "Die IBAN sieht nicht vollständig aus. Beispiel: DE12 3456 7890 1234 5678 90.");
     try { await S.db.doc("settings/main").set({ teamName: v("setTeam").trim().slice(0, 60) || "Wesselbleker Prinzen", fee: hist[0].fee, feeHistory: hist, startQuarter: sq, openingBank: ob, openingPaypal: op,
-      payHolder: v("setHolder").trim().slice(0, 80), payIban: iban, payPaypal: v("setPaypalAddr").trim().slice(0, 120), signName: v("setSign").trim().slice(0, 60), updated: Date.now() }); toast(first ? "Kasse eingerichtet" : "Einstellungen gespeichert"); if (first) go("mitglieder"); }
+      payHolder: v("setHolder").trim().slice(0, 80), payIban: iban, payPaypal: v("setPaypalAddr").trim().slice(0, 120), signName: v("setSign").trim().slice(0, 60), updated: Date.now() }); toastDone(first ? "Kasse eingerichtet" : "Einstellungen gespeichert"); if (first) go("mitglieder"); }
     catch (x) { showErr(err, writeErr(x)); }
   } },
     h("div", null, h("div", { class: "eyebrow" }, first ? "Schritt 1 von 2" : "Grunddaten"), h("h2", null, first ? "Kasse einrichten" : "Einstellungen")),
@@ -83,7 +83,7 @@ function accessCard() {
     e.preventDefault(); err.hidden = true;
     if (pw1.value.length < 8) return showErr(err, "Das neue Passwort braucht mindestens 8 Zeichen.");
     if (pw1.value !== pw2.value) return showErr(err, "Die beiden Passwörter stimmen nicht überein.");
-    try { await S.password.change(pw1.value); pw1.value = pw2.value = ""; toast("Passwort geändert"); }
+    try { await S.password.change(pw1.value); pw1.value = pw2.value = ""; toastDone("Passwort geändert"); }
     catch (x) { showErr(err, x?.code === "same_password" ? "Das ist schon dein aktuelles Passwort." : "Das Passwort konnte nicht geändert werden. Versuche es noch einmal."); }
   } },
     h("h3", null, "Zugriff"),

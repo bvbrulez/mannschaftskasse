@@ -1,5 +1,5 @@
 // Ansichten, App-Zustand, Toast
-import { h, haptic } from "../ui/dom.js";
+import { h, haptic, icon } from "../ui/dom.js";
 
 export const VIEWS = [
   { id: "uebersicht", label: "Übersicht", icon: "home" },
@@ -25,4 +25,9 @@ export function toast(msg, action) {
   t.replaceChildren(...[h("span", null, msg), action ? h("button", { type: "button", onclick: () => { const a = pending; pending = null; clearTimeout(toastT); t.hidden = true; a?.run(); } }, action.label) : null].filter(Boolean));
   t.hidden = false; haptic();
   toastT = setTimeout(() => { t.hidden = true; const p = pending; pending = null; p?.expire?.(); }, action ? 6000 : 2600);
+}
+// Erfolgsmeldung nach dem Speichern: davor zeichnet sich ein Haken (Bewegung in _feedback.scss)
+export function toastDone(msg) {
+  toast(msg);
+  document.getElementById("toast").prepend(icon("check", "i check"));
 }

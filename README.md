@@ -157,8 +157,9 @@ Alle Formulare und Details öffnen sich als Blatt, das von unten hereinfährt (a
 
 ### Rückmeldungen
 - Kurze Meldungen am unteren Rand, z. B. „Buchung gespeichert“; auf Android-Handys zusätzlich ein kurzes Vibrieren
+- Nach dem Speichern (Buchung, Import, Mitglied, Einstellungen, Passwort) zeichnet sich vor der Meldung ein grüner Haken; bei „Bewegung reduzieren“ steht er sofort fertig da
 - Fehler erscheinen rot direkt im Formular, mit einem Hinweis, was zu tun ist
-- **Rückgängig:** Nach dem Löschen einer Buchung oder eines Mitglieds steht 6 Sekunden lang „Rückgängig“ in der Meldung. Ein Tippen stellt alles wieder her, auch Belege und persönliche Daten.
+- **Rückgängig:** Nach dem Löschen einer Buchung oder eines Mitglieds steht 6 Sekunden lang „Rückgängig“ in der Meldung. Ein Tippen stellt alles wieder her, auch Belege und persönliche Daten. Der wiederhergestellte Eintrag leuchtet in der Liste kurz golden auf und wird bei Bedarf in den sichtbaren Bereich gescrollt.
 
 ### Barrierefreiheit
 - Bei „Bewegung reduzieren“ im Betriebssystem werden Animationen durch kurzes Ein- und Ausblenden ersetzt
@@ -605,6 +606,7 @@ src/
     │   ├── names.js           Vor- und Nachname
     │   ├── private.js         Geburtsdatum und Telefon (nur Kassenwart)
     │   ├── undo.js            Löschen mit Rückgängig
+    │   ├── flash.js           Zeile nach „Rückgängig“ kurz hervorheben
     │   └── bankcsv.js         Kontoauszug-Parser (Bank und PayPal)
     ├── ui/
     │   ├── dom.js             Element-Baukasten h(), Symbole

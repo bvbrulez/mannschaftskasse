@@ -26,8 +26,9 @@ export function txItem(t) {
     h("div", { class: "txt" }, h("span", { class: "t1" }, t.note || (t.type === "transfer" ? "Umbuchung" : t.category), hasRc(t) ? icon("clip", "i mini") : null), h("span", { class: "t2" }, `${fmtDate(t.date).slice(0, 6)} · ${meta}`)),
     h("span", { class: "amt " + (cls === "in" ? "pos" : cls === "out" ? "out" : "") }, (t.type === "out" ? "−" : t.type === "in" ? "+" : "") + fmt(t.amount))];
   const label = `${t.note || t.category}, ${fmt(t.amount)}${hasRc(t) ? ", mit Beleg" : ""}`;
-  if (S.owner) return h("button", { class: "item", type: "button", "aria-label": "Buchung bearbeiten: " + label, onclick: () => openTx(t) }, inner);
-  return hasRc(t) ? h("button", { class: "item", type: "button", "aria-label": "Beleg ansehen: " + label, onclick: () => showReceipts(t) }, inner) : h("div", { class: "item" }, inner);
+  const doc = "tx/" + t.id; // für die Hervorhebung nach „Rückgängig“
+  if (S.owner) return h("button", { class: "item", "data-doc": doc, type: "button", "aria-label": "Buchung bearbeiten: " + label, onclick: () => openTx(t) }, inner);
+  return hasRc(t) ? h("button", { class: "item", "data-doc": doc, type: "button", "aria-label": "Beleg ansehen: " + label, onclick: () => showReceipts(t) }, inner) : h("div", { class: "item" }, inner);
 }
 export function viewTx() {
   const f = S.filt, qs = quarters();

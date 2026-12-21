@@ -51,7 +51,7 @@ test("Mitglied ohne Buchungen löschen und wiederherstellen, samt privater Daten
   await expect(page.locator("#view .item", { hasText: "Probe" })).toHaveCount(0);
   expect((await store(page)).private.m3).toBeUndefined();
   await page.locator("#toast").getByRole("button", { name: "Rückgängig" }).click();
-  await expect(page.locator("#view .item", { hasText: "Probe, Jürgen" })).toBeVisible();
+  await expect(page.locator("#view .item", { hasText: "Probe, Jürgen" })).toHaveClass(/\bflash\b/);
   const s = await store(page);
   expect(s.members.m3.jersey).toBe(12);
   expect(s.private.m3).toEqual({ birthDate: "1968-02-01", phone: "0160 1" });

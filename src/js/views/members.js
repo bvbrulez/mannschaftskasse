@@ -3,7 +3,7 @@ import { phoneOf } from "../core/private.js";
 import { focusQuarter, openByMember } from "../core/calc.js";
 import { fmt, fmtDate, qLabel } from "../core/format.js";
 import { avatar, displayName, sortedMembers, splitName } from "../core/names.js";
-import { S, toast } from "../core/state.js";
+import { S, toastDone } from "../core/state.js";
 import { birthdayLabel, showMember, upcomingBirthdays } from "../dialogs/member-detail.js";
 import { openMember } from "../dialogs/member-form.js";
 import { h, icon } from "../ui/dom.js";
@@ -23,7 +23,7 @@ export function viewMembers() {
       h("div", { class: "txt" }, h("span", { class: "t1" }, m.name), h("span", { class: "t2" }, facts), phone ? h("span", { class: "t2" }, phone) : null),
       owes ? h("div", { class: "due", style: "display:grid;text-align:right" }, h("span", { class: "amt neg" }, fmt(owes)), h("span", { class: "t2 sub" }, "offen"))
         : h("span", { class: "pill paid due" }, "✓ nichts offen")];
-    return S.owner ? h("button", { class: "item", type: "button", onclick: () => openMember(m) }, inner) : h("button", { class: "item", type: "button", onclick: () => showMember(m) }, inner);
+    return S.owner ? h("button", { class: "item", "data-doc": "members/" + m.id, type: "button", onclick: () => openMember(m) }, inner) : h("button", { class: "item", type: "button", onclick: () => showMember(m) }, inner);
   })) : h("div", { class: "empty" }, S.owner ? "Noch keine Mitglieder. Füge unten alle Namen auf einmal ein, einen pro Zeile." : "Noch keine Mitglieder eingetragen.");
   const out = [h("section", { class: "card" }, h("div", { class: "card-h" }, h("h2", null, "Mitglieder"), h("span", { class: "sub" }, `${ms.length} im Team`),
     S.owner ? h("button", { class: "btn primary", type: "button", onclick: () => openMember({}) }, icon("plus"), "Mitglied") : null), list)];
@@ -42,7 +42,7 @@ export function viewMembers() {
         const names = ta.value.split("\n").map(s => s.trim()).filter(Boolean);
         if (!names.length) return showErr(err, "Trage mindestens einen Namen ein.");
         const btn = e.currentTarget; btn.disabled = true;
-        try { for (const n of names) { const sp = splitName(n.slice(0, 120)); await S.db.collection("members").doc().set({ firstName: sp.firstName.slice(0, 40), lastName: sp.lastName.slice(0, 40), name: displayName(sp.firstName.slice(0, 40), sp.lastName.slice(0, 40)), joinQuarter: S.settings.startQuarter, leaveQuarter: null, created: Date.now() }); } toast(`${names.length} Mitglieder angelegt`); }
+        try { for (const n of names) { const sp = splitName(n.slice(0, 120)); await S.db.collection("members").doc().set({ firstName: sp.firstName.slice(0, 40), lastName: sp.lastName.slice(0, 40), name: displayName(sp.firstName.slice(0, 40), sp.lastName.slice(0, 40)), joinQuarter: S.settings.startQuarter, leaveQuarter: null, created: Date.now() }); } toastDone(`${names.length} Mitglieder angelegt`); }
         catch (x) { showErr(err, writeErr(x)); btn.disabled = false; }
       } }, "Mitglieder anlegen"))));
   }

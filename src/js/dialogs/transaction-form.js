@@ -3,7 +3,7 @@ import { feeFor, feeStatus, firstUnpaidQuarter, focusQuarter, isDue, memberOwes,
 import { ACCOUNTS, CAT_IN, CAT_OUT } from "../core/constants.js";
 import { centsToInput, fmt, fmtDate, qLabel, qStartISO, toCents, todayISO } from "../core/format.js";
 import { fullName, memberName, sortedMembers } from "../core/names.js";
-import { S, toast } from "../core/state.js";
+import { S, toastDone } from "../core/state.js";
 import { removeWithUndo } from "../core/undo.js";
 import { openHistory } from "./history.js";
 import { prepFile, rcThumb, uploadErr } from "./receipts.js";
@@ -147,7 +147,7 @@ export function openTx(t) {
     try {
       await (editing ? S.db.doc("tx/" + t.id) : S.db.collection("tx").doc()).set(rec);
       saved = true; for (const id of dropped) S.assets?.delete(id).catch(() => {});
-      Sheet.close(); toast(editing ? "Buchung geändert" : "Buchung gespeichert");
+      Sheet.close(); toastDone(editing ? "Buchung geändert" : "Buchung gespeichert");
     }
     catch (x) { showErr(err, writeErr(x)); btn.disabled = false; }
   } },

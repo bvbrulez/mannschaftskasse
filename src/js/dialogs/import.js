@@ -4,7 +4,7 @@ import { ACCOUNTS, CAT_IN, CAT_OUT } from "../core/constants.js";
 import { fmt, fmtDate, qLabel, qNext, qOf, qStartISO } from "../core/format.js";
 import { decode, guessCategory, looksLikeTransfer, matchMember, parseStatement, quarterHint, rowRef } from "../core/bankcsv.js";
 import { fullName, sortedMembers } from "../core/names.js";
-import { S, toast } from "../core/state.js";
+import { S, toastDone } from "../core/state.js";
 import { h, icon, opt } from "../ui/dom.js";
 import { Sheet } from "../ui/sheet.js";
 import { showErr, writeErr } from "../views/settings.js";
@@ -172,7 +172,7 @@ export function openImport() {
     submit.disabled = true; let done = 0;
     try {
       for (const rec of recs) { await S.db.collection("tx").doc().set(rec); done++; submit.textContent = `${done} von ${recs.length} …`; }
-      Sheet.close(); toast(recs.length === 1 ? "1 Buchung importiert" : `${recs.length} Buchungen importiert`);
+      Sheet.close(); toastDone(recs.length === 1 ? "1 Buchung importiert" : `${recs.length} Buchungen importiert`);
     } catch (x) {
       showErr(err, (done ? `${done} von ${recs.length} Buchungen wurden angelegt. ` : "") + writeErr(x));
       submit.disabled = false; submit.textContent = "Erneut versuchen";

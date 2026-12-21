@@ -2,7 +2,7 @@
 import { qLabel, qNext, todayISO } from "../core/format.js";
 import { displayName, firstOf, lastOf } from "../core/names.js";
 import { birthDateOf, phoneOf } from "../core/private.js";
-import { S, toast } from "../core/state.js";
+import { S, toastDone } from "../core/state.js";
 import { removeWithUndo } from "../core/undo.js";
 import { h, opt } from "../ui/dom.js";
 import { Sheet } from "../ui/sheet.js";
@@ -51,7 +51,7 @@ export function openMember(m) {
       const ref = editing ? S.db.doc("members/" + m.id) : S.db.collection("members").doc();
       await ref.set(rec);
       const id = editing ? m.id : ref.id;
-      if (id && (birth.value || ph || S.priv[id])) await S.db.doc("private/" + id).set({ birthDate: birth.value || null, phone: ph || null }); Sheet.close(); toast(editing ? "Mitglied gespeichert" : "Mitglied angelegt"); }
+      if (id && (birth.value || ph || S.priv[id])) await S.db.doc("private/" + id).set({ birthDate: birth.value || null, phone: ph || null }); Sheet.close(); toastDone(editing ? "Mitglied gespeichert" : "Mitglied angelegt"); }
     catch (x) { showErr(err, writeErr(x)); }
   } },
     h("div", { class: "grab" }),

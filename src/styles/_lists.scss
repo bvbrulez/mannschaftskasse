@@ -5,6 +5,9 @@
 .list>.item:last-child{border-bottom:0}
 button.item{cursor:pointer;border-radius:10px}
 button.item:hover{background:var(--surface-2)}
+/* Wiederhergestellter Eintrag leuchtet kurz auf (core/flash.js); ohne Animation bleibt er so lange ruhig getönt */
+.list>.item.flash{--flash:color-mix(in srgb,var(--ball) 30%,transparent);background:var(--flash);animation:row-flash 1.8s ease-out both;scroll-margin-block:84px calc(var(--nav-h) + 96px)}
+@keyframes row-flash{0%,45%{background:var(--flash)}to{background:transparent}}
 .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;flex:none;background:var(--idle);color:var(--muted);font:700 .95rem var(--font-body)}
 .ic svg{width:20px;height:20px}
 .ic.in{background:var(--good-bg);color:var(--good)} .ic.out{background:var(--idle);color:var(--muted)}
