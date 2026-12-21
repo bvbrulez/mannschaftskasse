@@ -2,7 +2,7 @@
 .rcpts{display:flex;flex-wrap:wrap;gap:8px}
 .rcpt{position:relative;width:88px;height:88px;border-radius:12px;overflow:hidden;border:1px solid var(--rule);background:var(--surface-2);display:grid;place-items:center;align-content:center;gap:2px;color:var(--muted);font:600 .75rem var(--font-body);text-decoration:none;text-align:center}
 .rcpt img{width:100%;height:100%;object-fit:cover;display:block}
-.rcpt.add{border-style:dashed;cursor:pointer;color:var(--turf-2)}
+.rcpt.add{border-style:dashed;cursor:pointer;color:var(--bar-fill)}
 .rcpt.busy{color:var(--muted)}
 .rcpt .x{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:8px;border:0;background:rgba(0,0,0,.6);color:#fff;font:700 14px/1 var(--font-body);cursor:pointer;display:grid;place-items:center}
 .rcpt a{display:grid;place-items:center;align-content:center;gap:2px;width:100%;height:100%;color:inherit;text-decoration:none}

@@ -26,3 +26,5 @@
   .grab{display:none}
   .toast{bottom:28px}
 }
+/* Schmale Computerfenster: Reiter enger, damit Name, Reiter, Schalter und Rolle in eine Zeile passen */
+@media (min-width: $bp-desk) and (max-width: 1120px){.appbar .wrap{gap:12px}.toptabs button{padding-inline:9px}}

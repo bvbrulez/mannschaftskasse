@@ -2,6 +2,7 @@
 import { connect } from "backend"; // claude.ai oder Supabase, je nach Bauvariante
 import { setupInstall } from "./app/install.js";
 import { render } from "./app/router.js";
+import { setupTheme } from "./app/theme.js";
 import { S } from "./core/state.js";
 import { openTx } from "./dialogs/transaction-form.js";
 import { icon } from "./ui/dom.js";
@@ -12,6 +13,7 @@ const fab = document.getElementById("fab");
 fab.append(icon("plus"));
 fab.addEventListener("click", () => openTx({ type: "out" }));
 
+setupTheme();
 render();
 setupInstall();
 

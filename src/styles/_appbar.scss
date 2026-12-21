@@ -1,6 +1,6 @@
 // Kopfzeile mit Wappen, Reitern und Rolle
 /* ---- Kopfzeile ---- */
-.appbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bar-top);color:var(--turf-ink);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);box-shadow:0 1px 0 var(--bar-line)}
+.appbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bar-top);color:var(--bar-ink);-webkit-backdrop-filter:blur(20px) saturate(170%);backdrop-filter:blur(20px) saturate(170%);box-shadow:0 1px 0 var(--bar-line)}
 .appbar .wrap{display:flex;align-items:center;gap:16px;min-height:60px;padding-block:8px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0;margin-right:auto}
 .crest{width:38px;height:38px;border-radius:11px;background:var(--ball);color:var(--turf);display:grid;place-items:center;flex:none;box-shadow:inset 0 -2px 0 rgba(0,0,0,.12)}
@@ -10,10 +10,17 @@
 .brand-t b{font:700 1.15rem/1.15 var(--font-display);letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .role{font-size:.8rem;font-weight:600;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.12);white-space:nowrap}
 .role.owner{background:var(--ball);color:var(--ball-ink)}
-.toptabs{display:none;gap:2px;background:rgba(0,0,0,.18);padding:4px;border-radius:12px}
-.toptabs button{font:600 .9rem var(--font-body);color:var(--turf-ink);opacity:.78;background:none;border:0;padding:8px 14px;border-radius:9px;cursor:pointer;white-space:nowrap}
-.toptabs button[aria-current="page"]{opacity:1;background:rgba(255,255,255,.16)}
+.toptabs{display:none;gap:2px;background:var(--tabs-bg);padding:4px;border-radius:12px}
+.toptabs button{font:600 .9rem var(--font-body);color:var(--bar-ink);opacity:.78;background:none;border:0;padding:8px 14px;border-radius:9px;cursor:pointer;white-space:nowrap}
+.toptabs button[aria-current="page"]{opacity:1;background:var(--tabs-on)}
 .toptabs button:hover{opacity:1}
 // Pages-Variante: UHC-Wappen statt Krone
 .crest.logo{width:42px;height:42px;border-radius:50%;background:none;box-shadow:0 1px 3px rgba(0,0,0,.25);overflow:hidden}
 .crest.logo img{width:100%;height:100%;display:block}
+// Schalter hell/dunkel; ::after vergrößert die Tippfläche auf 44 px
+.look{position:relative;flex:none;width:48px;height:28px;padding:0;border:0;border-radius:99px;background:var(--tabs-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--bar-ink) 45%,transparent);cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.look::after{content:"";position:absolute;inset:-8px 0}
+.look .thumb{position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--ball);color:var(--ball-ink);display:grid;place-items:center;transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.look[aria-checked="true"] .thumb{transform:translateX(20px)}
+.look svg.i{width:14px;height:14px;stroke-width:2.2}
+.look:focus-visible{outline:2px solid var(--ball);outline-offset:2px}

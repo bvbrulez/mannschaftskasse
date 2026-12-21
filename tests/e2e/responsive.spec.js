@@ -34,14 +34,44 @@ for (const [name, [w, hgt]] of Object.entries(SIZES)) {
       }));
       expect(out, `Ansicht ${view}`).toEqual({ page: 0, els: [] });
     }
+    await expect(page.locator("#look")).toBeInViewport({ ratio: 1 });
     // Navigation passend zur Breite; die Kopfzeile überlappt nicht
     const desk = w >= 1000;
     await expect(page.locator("#toptabs")).toBeVisible({ visible: desk });
     await expect(page.locator("#bottomnav")).toBeVisible({ visible: !desk });
     if (desk) {
-      const boxes = await page.evaluate(() => [...document.querySelectorAll(".brand, #toptabs, #role")].map(e => e.getBoundingClientRect().toJSON()));
+      const boxes = await page.evaluate(() => [...document.querySelectorAll(".brand, #toptabs, #look, #role")].map(e => e.getBoundingClientRect().toJSON()));
       for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++)
         expect(boxes[i].right <= boxes[j].left + 1 || boxes[j].right <= boxes[i].left + 1, "Kopfzeile überlappt").toBe(true);
     }
   });
 }
+
+for (const scheme of ["light", "dark"]) {
+  test(`Ohne eigene Wahl dunkel, auch bei Geräteeinstellung „${scheme}“`, async ({ page, openApp }) => {
+    await page.emulateMedia({ colorScheme: scheme });
+    await openApp();
+    const look = () => page.evaluate(() => ({ bg: getComputedStyle(document.body).backgroundColor, scheme: getComputedStyle(document.documentElement).colorScheme }));
+    expect(await look()).toEqual({ bg: "rgb(15, 10, 12)", scheme: "dark" });
+    await page.evaluate(() => { document.documentElement.dataset.theme = "light"; }); // Umschalter der Umgebung
+    expect(await look()).toEqual({ bg: "rgb(15, 10, 12)", scheme: "dark" });
+  });
+}
+
+test("Schalter hell/dunkel: wirkt sofort, per Tastatur, und bleibt nach dem Neuladen", async ({ page, openApp }) => {
+  await openApp();
+  const sw = page.getByRole("switch", { name: "Dunkles Design" });
+  const bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  await expect(sw).toBeChecked();
+  await sw.click();
+  await expect(sw).not.toBeChecked();
+  expect(await bg()).toBe("rgb(246, 241, 242)");
+  await page.reload();
+  await expect(sw).not.toBeChecked();
+  expect(await bg()).toBe("rgb(246, 241, 242)");
+  await sw.press("Space");
+  await expect(sw).toBeChecked();
+  expect(await bg()).toBe("rgb(15, 10, 12)");
+  await page.reload();
+  await expect(sw).toBeChecked();
+});

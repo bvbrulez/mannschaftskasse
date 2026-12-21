@@ -1,4 +1,5 @@
 <title>Kasse Wesselbleker Prinzen</title>
+<script>try { if (localStorage.getItem("kasse.look") === "light") document.documentElement.dataset.look = "light"; } catch (e) {}</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap">
@@ -8,6 +9,7 @@
   <div class="wrap">
     <div class="brand"><div class="crest" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3.5 8.2a1.3 1.3 0 1 1 1.6-1.6L8 10l3-5.1a1.2 1.2 0 0 1 2 0L16 10l2.9-3.4a1.3 1.3 0 1 1 1.6 1.6L18.6 17H5.4zM5.4 18.5h13.2v1.3a.7.7 0 0 1-.7.7H6.1a.7.7 0 0 1-.7-.7z"/></svg></div><div class="brand-t"><small id="season">Mannschaftskasse · im UHC</small><b id="teamName">Wesselbleker Prinzen</b></div></div>
     <nav class="toptabs" id="toptabs" aria-label="Bereiche"></nav>
+    <button class="look" id="look" type="button" role="switch" aria-checked="true" aria-label="Dunkles Design" title="Hell/Dunkel umschalten"><span class="thumb"></span></button>
     <span class="role" id="role">Lädt …</span>
   </div>
 </header>
