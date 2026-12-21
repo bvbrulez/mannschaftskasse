@@ -21,7 +21,7 @@
     "@electric-sql/pglite": "^0.6.3",
     "@playwright/test": "^1.66.0",
     "esbuild": "0.28.2",
-    "sass": "1.109.0"
+    "sass": "2.1.0"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0"
