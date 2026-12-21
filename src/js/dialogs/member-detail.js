@@ -1,7 +1,7 @@
 // Geburtstage und Mitglied ansehen
 import { focusQuarter } from "../core/calc.js";
 import { fmtDate, qLabel, todayISO } from "../core/format.js";
-import { fullName } from "../core/names.js";
+import { avatar, fullName } from "../core/names.js";
 import { birthDateOf, birthdayOf } from "../core/private.js";
 import { copyText } from "./reminder.js";
 import { h, icon } from "../ui/dom.js";
@@ -32,6 +32,11 @@ export function upcomingBirthdays(ms, within) {
   }
   return out.sort((a, b) => a.days - b.days);
 }
+// Zeile für die Geburtstagslisten (Übersicht und Mitglieder)
+export const birthdayItem = x => h("div", { class: "item" },
+  avatar(x.m),
+  h("div", { class: "txt" }, h("span", { class: "t1" }, x.m.name), h("span", { class: "t2" }, x.age ? `wird ${x.age} · ${fmtDate(x.date).slice(0, 6)}` : fmtDate(x.date).slice(0, 6))),
+  h("span", { class: "pill " + (x.days === 0 ? "paid" : "future") }, x.days === 0 ? "heute" : x.days === 1 ? "morgen" : `in ${x.days} Tagen`));
 export function showMember(m) {
   const d = document.getElementById("dlg");
   const row = (k, v, copy) => h("div", { class: "item" }, h("div", { class: "txt" }, h("span", { class: "t2" }, k), h("span", { class: "t1", style: "user-select:text" }, v)),

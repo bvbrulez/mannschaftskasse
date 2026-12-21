@@ -3,14 +3,16 @@ import { go, render } from "../app/router.js";
 import { balances, feeFor, feeHistory, focusQuarter, isDue, openByMember, openDues, quarters, sumOf } from "../core/calc.js";
 import { CAT_OUT, MONTHS } from "../core/constants.js";
 import { fmt, fmtDate, qLabel, qOf, qStartISO, todayISO } from "../core/format.js";
-import { avatar } from "../core/names.js";
+import { avatar, fullName } from "../core/names.js";
 import { S, missingRc } from "../core/state.js";
+import { birthdayItem, upcomingBirthdays } from "../dialogs/member-detail.js";
 import { openReminder } from "../dialogs/reminder.js";
 import { openTx } from "../dialogs/transaction-form.js";
 import { h, icon } from "../ui/dom.js";
 
 /* ---------- Übersicht ---------- */
 const SHORT = 5; // so viele Schuldner zeigt die Übersicht zugeklappt (bei genau einem mehr alle)
+const BDAY_DAYS = 14; // Geburtstage der kommenden zwei Wochen
 const sum2 = b => b.bank + b.paypal;
 const pct = (v, all) => `${Math.round(v / all * 100)} %`;
 
@@ -98,6 +100,12 @@ export function viewOverview() {
       S.allDebtors ? "Weniger anzeigen" : `Alle ${debtors.length} anzeigen`) : null)
       : h("p", { class: "sub" }, isDue(quarters()[0]) ? "Alle fälligen Beiträge sind bezahlt." : `Die ersten Beiträge werden am ${fmtDate(qStartISO(quarters()[0]))} fällig.`));
 
+  // Sind keine Geburtstage in Sicht, nennt die Karte den nächsten, statt zu verschwinden
+  const nextB = upcomingBirthdays(S.members, 366), soon = nextB.filter(x => x.days <= BDAY_DAYS);
+  const bdayCard = h("section", { class: "card", id: "birthdays" }, h("div", { class: "card-h" }, h("h3", null, "Geburtstage"), h("span", { class: "sub" }, "nächste 2 Wochen")),
+    soon.length ? h("div", { class: "list" }, soon.map(birthdayItem))
+      : h("p", { class: "sub" }, nextB.length ? `Gerade keine. Als Nächstes: ${fullName(nextB[0].m)} am ${fmtDate(nextB[0].date).slice(0, 6)}` : "Noch keine Geburtstage eingetragen."));
+
   const byCat = CAT_OUT.map(c => ({ c, v: sumOf("out", t => t.category === c) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
   const max = Math.max(1, ...byCat.map(x => x.v));
   const catCard = h("section", { class: "card" }, h("h3", null, "Ausgaben nach Kategorie"),
@@ -116,5 +124,5 @@ export function viewOverview() {
     h("div", { style: "overflow-x:auto" }, h("table", { class: "qtab" }, h("thead", null, h("tr", null, h("th", null, "Quartal"), h("th", { class: "r hide-sm" }, "Einnahmen"), h("th", { class: "r hide-sm" }, "Ausgaben"), h("th", { class: "r" }, "Saldo"), h("th", { class: "r" }, "Stand"))), h("tbody", null, rows,
       later.length ? h("tr", { class: "later" }, h("td", { colspan: "5" }, `${later.length === 1 ? qLabel(later[0]) : `${qLabel(later[0])} bis ${qLabel(later[later.length - 1])}`}: noch nicht begonnen`)) : null))));
 
-  return [h("div", { class: "cols hero-row" }, hero, quarter), h("div", { class: "cols two" }, openCard, h("div", { class: "cols" }, catCard, histCard))];
+  return [h("div", { class: "cols hero-row" }, hero, quarter), h("div", { class: "cols two" }, h("div", { class: "cols" }, openCard, bdayCard), h("div", { class: "cols" }, catCard, histCard))];
 }

@@ -187,6 +187,9 @@ Summe aus Bankkonto und PayPal in großer Schrift. Darunter:
 **Wer muss noch zahlen?**
 Alle Mitglieder mit offenen Beiträgen, sortiert nach Höhe, jeweils mit den offenen Quartalen. Der Kassenwart öffnet per Tippen die [Zahlungserinnerung](#10-zahlungserinnerung). Bei mehr als sechs Mitgliedern zeigt die Karte zunächst die fünf mit den höchsten Beträgen; **Alle n anzeigen** klappt die Liste auf, **Weniger anzeigen** wieder zu.
 
+**Geburtstage**
+Alle Geburtstage der kommenden zwei Wochen (heute bis in 14 Tagen) mit Datum und „heute“, „morgen“ oder „in n Tagen“; der Kassenwart sieht zusätzlich das neue Alter. Steht keiner an, nennt die Karte den nächsten Geburtstag. Ausgetretene Mitglieder erscheinen nicht.
+
 **Ausgaben nach Kategorie**
 Balken pro Kategorie, größte zuerst.
 

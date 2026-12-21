@@ -1,10 +1,10 @@
 // Ansicht Mitglieder
 import { phoneOf } from "../core/private.js";
 import { focusQuarter, openByMember } from "../core/calc.js";
-import { fmt, fmtDate, qLabel } from "../core/format.js";
+import { fmt, qLabel } from "../core/format.js";
 import { avatar, displayName, sortedMembers, splitName } from "../core/names.js";
 import { S, toastDone } from "../core/state.js";
-import { birthdayLabel, showMember, upcomingBirthdays } from "../dialogs/member-detail.js";
+import { birthdayItem, birthdayLabel, showMember, upcomingBirthdays } from "../dialogs/member-detail.js";
 import { openMember } from "../dialogs/member-form.js";
 import { h, icon } from "../ui/dom.js";
 import { showErr, writeErr } from "./settings.js";
@@ -29,10 +29,7 @@ export function viewMembers() {
     S.owner ? h("button", { class: "btn primary", type: "button", onclick: () => openMember({}) }, icon("plus"), "Mitglied") : null), list)];
   const bdays = upcomingBirthdays(ms, 60);
   if (bdays.length) out.push(h("section", { class: "card" }, h("h3", null, "Nächste Geburtstage"),
-    h("div", { class: "list" }, bdays.map(x => h("div", { class: "item" },
-      avatar(x.m),
-      h("div", { class: "txt" }, h("span", { class: "t1" }, x.m.name), h("span", { class: "t2" }, x.age ? `wird ${x.age} · ${fmtDate(x.date).slice(0, 6)}` : fmtDate(x.date).slice(0, 6))),
-      h("span", { class: "pill " + (x.days === 0 ? "paid" : "future") }, x.days === 0 ? "heute" : x.days === 1 ? "morgen" : `in ${x.days} Tagen`))))));
+    h("div", { class: "list" }, bdays.map(birthdayItem))));
   if (S.owner) {
     const ta = h("textarea", { id: "bulkNames", placeholder: "Ein Mitglied pro Zeile:\nNachname, Vorname" });
     const err = h("p", { class: "err", hidden: true });

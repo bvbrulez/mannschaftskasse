@@ -120,3 +120,26 @@ test("Keine Ansicht zeigt „null“, „undefined“ oder „NaN“", async ({ 
     }
   }
 });
+
+test("Übersicht: Geburtstage der nächsten zwei Wochen, Alter nur für den Kassenwart", async ({ page, openApp }) => {
+  const data = seed(); // heute: 10.05.2027; Anton (m1) hat am 20.05. Geburtstag
+  const add = (id, name, birthday, leaveQuarter = null) => { data.members[id] = { firstName: name, lastName: "Test", name: `Test, ${name}`, joinQuarter: "2027-Q1", leaveQuarter, jersey: null, birthday, created: 50 }; };
+  add("b0", "Heute", "05-10"); add("b1", "Morgen", "05-11"); add("b14", "Grenze", "05-24"); add("b15", "Spaeter", "05-25"); add("bg", "Gestern", "05-09"); add("bx", "Weg", "05-12", "2027-Q1");
+  for (const owner of [true, false]) {
+    await openApp({ data, owner });
+    const items = page.locator("#birthdays .item");
+    await expect(items.locator(".t1")).toHaveText(["Test, Heute", "Test, Morgen", "Muster, Anton", "Test, Grenze"]);
+    await expect(items.locator(".pill")).toHaveText(["heute", "morgen", "in 10 Tagen", "in 14 Tagen"]);
+    await expect(items.nth(2).locator(".t2")).toHaveText(owner ? "wird 52 · 20.05." : "20.05.");
+  }
+});
+
+test("Übersicht: ohne nahe Geburtstage nennt die Karte den nächsten", async ({ page, openApp }) => {
+  const data = seed();
+  data.members.m1.birthday = "02-28"; data.private = {};
+  await openApp({ data });
+  await expect(page.locator("#birthdays")).toContainText("Als Nächstes: Anton Muster am 28.02.");
+  data.members.m1.birthday = null;
+  await openApp({ data });
+  await expect(page.locator("#birthdays")).toContainText("Noch keine Geburtstage eingetragen.");
+});
