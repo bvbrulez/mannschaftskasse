@@ -4,6 +4,9 @@ Alle nennenswerten Änderungen an der Kasse, neueste zuerst. Die Versionsnummern
 
 ## Unveröffentlicht
 
+### Geändert
+- Supabase-Bibliothek (Anmeldung und Datenbank) auf 2.120.1 aktualisiert
+
 ## 1.1.0 – 2026-12-21
 
 ### Neu
