@@ -19,11 +19,11 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.6.3",
-    "@playwright/test": "^1.66.0",
+    "@playwright/test": "^1.66.1",
     "esbuild": "0.28.2",
     "sass": "2.1.0"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.0"
+    "@supabase/supabase-js": "^2.120.1"
   }
 }
