@@ -4,6 +4,8 @@ Alle nennenswerten Änderungen an der Kasse, neueste zuerst. Die Versionsnummern
 
 ## Unveröffentlicht
 
+## 1.1.0 – 2026-12-21
+
 ### Neu
 - Dunkles Design als Standard, Schalter hell/dunkel in der Kopfzeile
 - Haken nach dem Speichern, der sich selbst zeichnet
