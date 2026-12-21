@@ -4,7 +4,11 @@ import path from "node:path";
 import fs from "node:fs";
 import { go, seed, TODAY } from "./fixtures.js";
 
-const APP = "file://" + path.resolve(import.meta.dirname, "../../dist-pages-test/index.html");
+// Über eine erfundene https-Adresse statt file://: Dort geht localStorage beim sofortigen Neuladen nach der
+// Anmeldung gelegentlich verloren, und die echte Seite läuft ohnehin über https.
+const APP = "https://kasse.test/index.html";
+const DIST = path.resolve(import.meta.dirname, "../../dist-pages-test");
+const serveApp = page => page.route("https://kasse.test/**", route => route.fulfill({ path: path.join(DIST, path.basename(new URL(route.request().url()).pathname)) }));
 const b64 = o => Buffer.from(JSON.stringify(o)).toString("base64url");
 
 /** Bildet die Supabase-Schnittstellen nach, die die App benutzt (Auth, REST, RPC). */
@@ -100,6 +104,7 @@ const test = base.extend({
       await page.clock.setFixedTime(new Date(TODAY));
       const log = await fakeSupabase(page, { role, factors, history, files });
       await page.addInitScript(([s, v]) => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); if (s) localStorage.setItem("sb-test-auth-token", s); } localStorage.setItem("kasse.view", v); }, [email ? session(email, { aal, factors }) : null, view]);
+      await serveApp(page);
       await page.goto(APP);
       return log;
     });
@@ -186,7 +191,7 @@ test("Als App installierbar: Manifest, Symbole, Hinweis fürs iPhone", async ({ 
   await page.addInitScript(() => Object.defineProperty(navigator, "userAgent", { get: () => "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1" }));
   await start();
   await expect(page.locator("#install")).toContainText("Zum Home-Bildschirm");
-  // file:// erlaubt kein fetch, darum das Manifest direkt aus dem Build lesen
+  // Das Manifest direkt aus dem Build lesen
   const m = JSON.parse(fs.readFileSync(path.resolve(import.meta.dirname, "../../dist-pages-test/manifest.webmanifest"), "utf8"));
   expect(m).toMatchObject({ display: "standalone", start_url: "./", short_name: "Prinzen-Kasse" });
   for (const i of m.icons) {
