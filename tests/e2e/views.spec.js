@@ -143,3 +143,28 @@ test("Übersicht: ohne nahe Geburtstage nennt die Karte den nächsten", async ({
   await openApp({ data });
   await expect(page.locator("#birthdays")).toContainText("Noch keine Geburtstage eingetragen.");
 });
+
+test("Verlauf: Antippen lässt den Wert stehen, bis man woanders hintippt", async ({ page, openApp }, info) => {
+  test.skip(info.project.name !== "handy", "braucht Touch");
+  await openApp();
+  const cap = page.locator("#trendCap"), box = await page.locator("#trend").boundingBox();
+  await expect(cap).toContainText("Seit 01.01.2027");
+  await page.touchscreen.tap(box.x + 2, box.y + 20);
+  await expect(cap).toContainText("Start 01.01.2027");
+  await page.waitForTimeout(300);
+  await expect(cap).toContainText("Start 01.01.2027");
+  await page.locator(".hero .lbl").tap();
+  await expect(cap).toContainText("Seit 01.01.2027");
+});
+
+test("Verlauf: Punkte liegen nach Datum, auch am ersten Tag und am Monatsersten", async ({ page, openApp }) => {
+  const xs = async () => (await page.locator("#trend .line").getAttribute("d")).match(/[ML][\d.]+/g).map(s => Number(s.slice(1)));
+  await openApp(); // 10.05.2027: 31, 59, 90, 120 und 130 von 130 Tagen
+  expect(await xs()).toEqual([0, 31, 59, 90, 120, 130].map(d => Number((d / 130 * 300).toFixed(1))));
+  await expect(page.locator("#trend .area")).toHaveCount(0);
+  for (const [iso, days] of [["2027-01-01", [0, 1]], ["2027-02-01", [0, 31, 32]]]) {
+    await page.clock.setFixedTime(new Date(iso + "T10:00:00"));
+    await go(page, "Bericht"); await go(page, "Übersicht");
+    expect(await xs()).toEqual(days.map(d => Number((d / days.at(-1) * 300).toFixed(1))));
+  }
+});

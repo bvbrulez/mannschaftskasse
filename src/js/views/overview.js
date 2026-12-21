@@ -20,18 +20,20 @@ const pct = (v, all) => `${Math.round(v / all * 100)} %`;
 export function trendPoints() {
   const st = qStartISO(S.settings.startQuarter || "2027-Q1"), today = todayISO();
   if (today < st) return [];
-  const pts = [{ label: `Start ${fmtDate(st)}`, v: sum2(balances(st)) }];
+  const day = iso => Date.parse(iso) / 86400000; // Tage; ein Stand gilt am Ende seines Tages, darum „heute“ + 1
+  const pts = [{ label: `Start ${fmtDate(st)}`, d: day(st), v: sum2(balances(st)) }];
   let [y, m] = st.split("-").map(Number);
   for (let i = 0; i < 240; i++) {
     const ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1, next = `${ny}-${String(nm).padStart(2, "0")}-01`;
-    if (next > today) { pts.push({ label: `Heute, ${fmtDate(today)}`, v: sum2(balances()) }); break; }
-    pts.push({ label: `Ende ${MONTHS[m - 1]} ${y}`, v: sum2(balances(next)) });
+    if (next > today) { pts.push({ label: `Heute, ${fmtDate(today)}`, d: day(today) + 1, v: sum2(balances()) }); break; }
+    pts.push({ label: `Ende ${MONTHS[m - 1]} ${y}`, d: day(next), v: sum2(balances(next)) });
     y = ny; m = nm;
   }
   return pts;
 }
 
 /* Verlauf des Kassenstands als Linie: zurückhaltend weiß, aktueller Punkt gold.
+   Keine Fläche darunter: Die Skala beginnt nicht bei 0, eine Fläche sähe nach „fast leer“ aus.
    Zeiger oder Pfeiltasten wählen einen Punkt; die Zeile darunter nennt Monat und Stand. */
 function trend() {
   const pts = trendPoints();
@@ -39,11 +41,13 @@ function trend() {
   const W = 300, H = 56, pad = 6, vs = pts.map(p => p.v);
   // Sichtbare Spanne mindestens ein Viertel des Höchststands: kleine Schwankungen sollen klein aussehen
   const hi = Math.max(...vs), lo = Math.min(Math.min(...vs), hi - Math.max(hi - Math.min(...vs), Math.abs(hi) * 0.25)), span = hi - lo || 1;
-  const X = i => (i / (pts.length - 1)) * W, Y = v => pad + (1 - (v - lo) / span) * (H - 2 * pad);
+  const d0 = pts[0].d, days = pts[pts.length - 1].d - d0;
+  const X = i => (pts[i].d - d0) / days * W, // nach Datum: Der laufende Monat ist nur so breit wie seine Tage
+     Y = v => pad + (1 - (v - lo) / span) * (H - 2 * pad);
   const line = pts.map((p, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(" ");
   const NS = "http://www.w3.org/2000/svg", el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
   const svg = el("svg", { viewBox: `0 0 ${W} ${H}`, preserveAspectRatio: "none", "aria-hidden": "true" });
-  svg.append(el("path", { d: `${line} L${W},${H} L0,${H} Z`, class: "area" }), el("path", { d: line, class: "line", "vector-effect": "non-scaling-stroke" }));
+  svg.append(el("path", { d: line, class: "line", "vector-effect": "non-scaling-stroke" }));
   const at = i => ({ left: `${(X(i) / W * 100).toFixed(2)}%`, top: `${(Y(pts[i].v) / H * 100).toFixed(2)}%` });
   const place = (n, i) => Object.assign(n.style, at(i));
   const now = h("span", { class: "dot now" }), cur = h("span", { class: "dot cur", hidden: true });
@@ -53,10 +57,14 @@ function trend() {
   const cap = h("div", { class: "trend-cap", id: "trendCap", "aria-live": "polite" }, summary);
   let sel = null;
   const show = i => { sel = i; if (i == null) { cur.hidden = true; cap.textContent = summary; return; } cur.hidden = false; place(cur, i); cap.textContent = `${pts[i].label} · ${fmt(pts[i].v)}`; };
-  const pick = e => { const r = box.getBoundingClientRect(); show(Math.max(0, Math.min(pts.length - 1, Math.round((e.clientX - r.left) / r.width * (pts.length - 1))))); };
+  const pick = e => { const r = box.getBoundingClientRect(); const x = (e.clientX - r.left) / r.width * W;
+    show(pts.reduce((best, _, i) => Math.abs(X(i) - x) < Math.abs(X(best) - x) ? i : best, 0)); };
+  // Nach dem Antippen bleibt der Wert stehen, bis man woanders hintippt
+  const outside = e => { if (!box.isConnected) return document.removeEventListener("pointerdown", outside); if (!box.contains(e.target)) show(null); };
+  document.addEventListener("pointerdown", outside);
   const box = h("div", { class: "trend", id: "trend", tabindex: "0", role: "img",
     "aria-label": `Verlauf des Kassenstands, ${pts.length} Punkte, von ${fmt(first.v)} auf ${fmt(last.v)}. Pfeiltasten zeigen einzelne Monate.`,
-    onpointermove: pick, onpointerdown: pick, onpointerleave: () => show(null), onblur: () => show(null),
+    onpointermove: pick, onpointerdown: pick, onpointerleave: e => { if (e.pointerType !== "touch") show(null); }, onpointercancel: () => show(null), onblur: () => show(null),
     onkeydown: e => { if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return; e.preventDefault(); const i = sel ?? pts.length - 1; show(Math.max(0, Math.min(pts.length - 1, i + (e.key === "ArrowLeft" ? -1 : 1)))); } },
     svg, now, cur);
   return h("div", { class: "trend-wrap" }, box, cap);
