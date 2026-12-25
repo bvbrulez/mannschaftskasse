@@ -1,14 +1,15 @@
 // Buchung erfassen und bearbeiten
-import { feeFor, feeStatus, firstUnpaidQuarter, focusQuarter, isDue, memberOwes, paidFor, quarters } from "../core/calc.js";
+import { feeFor, feeStatus, firstUnpaidQuarter, focusQuarter, isDue, memberOwes, paidFor, quarters, startQ } from "../core/calc.js";
 import { ACCOUNTS, CAT_IN, CAT_OUT } from "../core/constants.js";
-import { centsToInput, fmt, fmtDate, qLabel, qStartISO, toCents, todayISO } from "../core/format.js";
+import { parseAmount } from "../core/bankcsv.js";
+import { centsToInput, fmt, fmtDate, qLabel, qStartISO, todayISO } from "../core/format.js";
 import { fullName, memberName, sortedMembers } from "../core/names.js";
 import { S, toastDone } from "../core/state.js";
 import { removeWithUndo } from "../core/undo.js";
 import { openHistory } from "./history.js";
 import { prepFile, rcThumb, uploadErr } from "./receipts.js";
 import { h, icon, opt } from "../ui/dom.js";
-import { Sheet } from "../ui/sheet.js";
+import { Sheet, closeBtn, sheetHead } from "../ui/sheet.js";
 import { showErr, writeErr } from "../views/settings.js";
 
 /* ---------- Buchung erfassen / bearbeiten ---------- */
@@ -19,7 +20,7 @@ export function openTx(t) {
   const err = h("p", { class: "err", hidden: true });
   const qs = quarters();
   const amount = h("input", { id: "txAmount", class: "amount-in", inputmode: "decimal", required: true, placeholder: "0,00 €", value: t.amount ? centsToInput(t.amount) : "", "aria-label": "Betrag in Euro" });
-  const firstDay = qStartISO(S.settings.startQuarter || "2027-Q1");
+  const firstDay = qStartISO(startQ());
   const date = h("input", { id: "txDate", type: "date", required: true, min: firstDay, value: t.date || (todayISO() < firstDay ? firstDay : todayISO()) });
   const note = h("input", { id: "txNote", maxlength: "140", placeholder: "z. B. Platzmiete März", value: t.note || "" });
   const acc = h("select", { id: "txAcc" }, Object.entries(ACCOUNTS).map(([v, l]) => opt(v, l, v === (t.account || "bank"))));
@@ -123,7 +124,7 @@ export function openTx(t) {
 
   const form = h("form", { onsubmit: async e => {
     e.preventDefault();
-    const a = toCents(amount.value);
+    const a = parseAmount(amount.value);
     if (!(a > 0)) { amount.focus(); return showErr(err, "Gib einen Betrag größer als 0 an, z. B. 45,50."); }
     if (!date.value) return showErr(err, "Wähle ein Datum.");
     if (date.value < firstDay) return showErr(err, `Die Kasse beginnt am ${fmtDate(firstDay)}. Frühere Beträge gehören in den Anfangsstand.`);
@@ -151,18 +152,16 @@ export function openTx(t) {
     }
     catch (x) { showErr(err, writeErr(x)); btn.disabled = false; }
   } },
-    h("div", { class: "grab" }),
-    h("div", { class: "card-h" }, h("h3", null, editing ? "Buchung bearbeiten" : "Neue Buchung"),
+    sheetHead(editing ? "Buchung bearbeiten" : "Neue Buchung",
       editing && S.history ? h("button", { class: "btn small", type: "button", style: "margin-left:auto;margin-right:8px", onclick: () => openHistory(t, () => openTx(t)) }, "Verlauf") : null,
-      h("button", { class: "btn small", type: "button", onclick: () => Sheet.close() }, "Abbrechen")),
+      closeBtn("Abbrechen")),
     seg, amount,
     h("div", { class: "formgrid" }, noteWrap, payeeWrap, accWrap, toWrap, catWrap, h("label", { class: "f" }, "Datum", date), memWrap, qWrap, rcWrap),
     err,
     h("div", { class: "actions" },
       editing ? h("button", { class: "btn danger", type: "button", style: "margin-right:auto", onclick: del }, "Löschen") : null,
       h("button", { class: "btn primary", type: "submit", style: "flex:1;justify-content:center;max-width:280px" }, "Speichern")));
-  d.replaceChildren(form);
-  sync();
-  Sheet.open();
+  sync(); // vor dem Öffnen: blendet Felder aus, das Blatt misst seine Höhe beim Öffnen
+  Sheet.show(form);
   if (!editing && !t.amount) amount.focus();
 }

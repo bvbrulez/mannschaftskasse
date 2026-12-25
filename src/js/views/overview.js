@@ -1,6 +1,6 @@
 // Ansicht Übersicht
 import { go, render } from "../app/router.js";
-import { balances, feeFor, feeHistory, focusQuarter, isDue, openByMember, openDues, quarters, sumOf } from "../core/calc.js";
+import { balances, feeFor, feeHistory, focusQuarter, isDue, openByMember, openDues, quarters, startQ, sumOf } from "../core/calc.js";
 import { CAT_OUT, MONTHS } from "../core/constants.js";
 import { fmt, fmtDate, qLabel, qOf, qStartISO, todayISO } from "../core/format.js";
 import { avatar, fullName } from "../core/names.js";
@@ -18,7 +18,7 @@ const pct = (v, all) => `${Math.round(v / all * 100)} %`;
 
 /** Kassenstand am Start und am Ende jedes Monats bis heute (letzter Punkt: heute). */
 export function trendPoints() {
-  const st = qStartISO(S.settings.startQuarter || "2027-Q1"), today = todayISO();
+  const st = qStartISO(startQ()), today = todayISO();
   if (today < st) return [];
   const day = iso => Date.parse(iso) / 86400000; // Tage; ein Stand gilt am Ende seines Tages, darum „heute“ + 1
   const pts = [{ label: `Start ${fmtDate(st)}`, d: day(st), v: sum2(balances(st)) }];
@@ -85,7 +85,7 @@ export function viewOverview() {
 
   const fq = focusQuarter();
   const inQ = sumOf("in", t => qOf(t.date) === fq), outQ = sumOf("out", t => qOf(t.date) === fq);
-  const od = openDues();
+  const od = openDues(), noRc = missingRc().length;
   const quarter = h("section", { class: "card" },
     h("div", { class: "card-h" }, h("div", null, h("div", { class: "eyebrow" }, isDue(fq) ? "Aktuelles Quartal" : "Erstes Quartal"), h("h2", null, qLabel(fq))),
       S.owner ? h("div", { class: "actions desk" }, h("button", { class: "btn", type: "button", onclick: () => openTx({ type: "out" }) }, icon("out"), "Ausgabe"), h("button", { class: "btn primary", type: "button", onclick: () => openTx({ type: "in" }) }, icon("in"), "Einnahme")) : null),
@@ -95,8 +95,8 @@ export function viewOverview() {
       h("div", { class: "kpi" }, h("span", null, "Saldo"), h("b", { class: "amt" }, fmt(inQ - outQ))),
       h("div", { class: "kpi" }, h("span", null, "Offene Beiträge"), h("b", { class: "amt " + (od.sum ? "neg" : "") }, fmt(od.sum)))),
     h("p", { class: "sub" }, `${S.members.length} Mitglieder · Beitrag ${fmt(feeFor(fq))} pro Quartal`, ...feeHistory().filter(e => e.from > fq).slice(0, 1).map(e => ` · ab ${qLabel(e.from)}: ${fmt(e.fee)}`)),
-    S.owner && missingRc().length ? h("button", { class: "hint", type: "button", onclick: () => { S.filt = { q: "alle", cat: "alle", acc: "alle", rc: "ohne" }; go("buchungen"); } }, icon("clip"),
-      missingRc().length === 1 ? "1 Ausgabe ohne Beleg" : `${missingRc().length} Ausgaben ohne Beleg`) : null);
+    S.owner && noRc ? h("button", { class: "hint", type: "button", onclick: () => { S.filt = { q: "alle", cat: "alle", acc: "alle", rc: "ohne" }; go("buchungen"); } }, icon("clip"),
+      noRc === 1 ? "1 Ausgabe ohne Beleg" : `${noRc} Ausgaben ohne Beleg`) : null);
 
   const debtors = openByMember();
   const openCard = h("section", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, "Wer muss noch zahlen?"), debtors.length ? h("span", { class: "pill open" }, `${debtors.length} offen`) : null),

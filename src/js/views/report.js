@@ -1,26 +1,27 @@
 // Kassenbericht
+import { saveFile } from "../app/export.js";
 import { render } from "../app/router.js";
-import { balances, feeFor, isDue, memberOwes, paidFor, sumOf } from "../core/calc.js";
+import { balances, byMember, feeFor, isDue, memberOwes, paidFor, startQ, sumOf } from "../core/calc.js";
 import { CAT_IN, CAT_OUT } from "../core/constants.js";
 import { fmt, fmtDate, qLabel, qStartISO, todayISO } from "../core/format.js";
-import { S, hasRc, toast } from "../core/state.js";
+import { S, hasRc } from "../core/state.js";
 import { copyText } from "../dialogs/reminder.js";
 import { h, icon } from "../ui/dom.js";
 
 /* ---------- Kassenbericht ---------- */
 export function reportYears() {
-  const y0 = Number((S.settings.startQuarter || "2027-Q1").slice(0, 4)), y1 = Math.max(y0, new Date().getFullYear());
+  const y0 = Number(startQ().slice(0, 4)), y1 = Math.max(y0, new Date().getFullYear());
   const out = []; for (let y = y0; y <= y1; y++) out.push(y); return out;
 }
 export function reportData(year) {
   const from = `${year}-01-01`, to = `${year + 1}-01-01`;
-  const startQ = S.settings.startQuarter || "2027-Q1";
+  const sq = startQ();
   const start = balances(from), end = balances(to);
   const inYear = t => t.date >= from && t.date < to;
   const inBy = CAT_IN.map(c => ({ c, v: sumOf("in", t => inYear(t) && t.category === c) })).filter(x => x.v);
   const outBy = CAT_OUT.map(c => ({ c, v: sumOf("out", t => inYear(t) && t.category === c) })).filter(x => x.v);
   const inSum = inBy.reduce((a, x) => a + x.v, 0), outSum = outBy.reduce((a, x) => a + x.v, 0);
-  const qs = [1, 2, 3, 4].map(n => `${year}-Q${n}`).filter(q => q >= startQ);
+  const qs = [1, 2, 3, 4].map(n => `${year}-Q${n}`).filter(q => q >= sq);
   let soll = 0, ist = 0; const open = [];
   for (const q of qs) for (const m of S.members) {
     if (!memberOwes(m, q)) continue;
@@ -29,14 +30,11 @@ export function reportData(year) {
     soll += fee;
     if (p < fee) open.push({ m, q, rest: fee - p });
   }
-  // Offene Beiträge je Person zusammengefasst: „Q1 2027, Q2 2027 · 60,00 €“
-  const by = new Map();
-  for (const x of open) { const e = by.get(x.m.id) || { m: x.m, qs: [], rest: 0 }; e.qs.push(x.q); e.rest += x.rest; by.set(x.m.id, e); }
-  const openBy = [...by.values()].sort((a, b) => b.rest - a.rest || a.m.name.localeCompare(b.m.name, "de"));
+  const openBy = byMember(open); // „Q1 2027, Q2 2027 · 60,00 €“
   const payees = new Map();
   for (const t of S.tx) if (t.type === "out" && inYear(t)) { const k = t.payee || "ohne Angabe"; payees.set(k, (payees.get(k) || 0) + t.amount); }
   const topPayees = [...payees].sort((a, b) => b[1] - a[1]).slice(0, 8);
-  const openingDate = from < qStartISO(startQ) ? qStartISO(startQ) : from;
+  const openingDate = from < qStartISO(sq) ? qStartISO(sq) : from;
   const asOf = todayISO() < to ? todayISO() : `${year}-12-31`;
   const outs = S.tx.filter(t => t.type === "out" && inYear(t));
   const rcCount = outs.filter(hasRc).length, rcTotal = outs.length;
@@ -54,7 +52,7 @@ export function reportText(r) {
   L.push("", `Ergebnis: ${fmt(r.inSum - r.outSum)}`);
   L.push(`${r.complete ? "Endbestand 31.12." + r.year : "Aktueller Bestand"}: ${fmt(r.end.bank + r.end.paypal)} (Bankkonto ${fmt(r.end.bank)}, PayPal ${fmt(r.end.paypal)})`);
   L.push("", `Mitgliedsbeiträge (fällige Quartale): ${fmt(r.ist)} von ${fmt(r.soll)} eingegangen`);
-  if (r.open.length) { L.push(`Offene Beiträge: ${fmt(r.open.reduce((a, x) => a + x.rest, 0))}`); for (const x of r.openBy) L.push(`  ${x.m.name}: ${fmt(x.rest)} (${x.qs.map(qLabel).join(", ")})`); }
+  if (r.open.length) { L.push(`Offene Beiträge: ${fmt(r.open.reduce((a, x) => a + x.rest, 0))}`); for (const x of r.openBy) L.push(`  ${x.m.name}: ${fmt(x.sum)} (${x.items.map(i => qLabel(i.q)).join(", ")})`); }
   else L.push("Keine offenen Beiträge.");
   return L.join("\n");
 }
@@ -79,7 +77,7 @@ h1{font-size:24px;margin:0}h2{font-size:16px;margin:28px 0 8px;border-bottom:2px
 ${r.rcTotal ? `<p class="sub">Belege: ${r.rcCount} von ${r.rcTotal} Ausgaben mit Beleg in der Kasse hinterlegt.</p>` : ""}
 <h2>Ergebnis</h2><table><tr class="tot"><td>Einnahmen minus Ausgaben</td><td class="r">${e(fmt(r.inSum - r.outSum))}</td></tr></table>
 <h2>Mitgliedsbeiträge</h2><p>${e(fmt(r.ist))} von ${e(fmt(r.soll))} für fällige Quartale eingegangen.</p>
-${r.openBy.length ? `<table>${r.openBy.map(x => `<tr><td>${e(x.m.name)} <span class="sub">${e(x.qs.map(qLabel).join(", "))}</span></td><td class="r">${e(fmt(x.rest))}</td></tr>`).join("")}<tr class="tot"><td>Offen gesamt</td><td class="r">${e(fmt(r.open.reduce((a, x) => a + x.rest, 0)))}</td></tr></table>` : "<p>Keine offenen Beiträge.</p>"}
+${r.openBy.length ? `<table>${r.openBy.map(x => `<tr><td>${e(x.m.name)} <span class="sub">${e(x.items.map(i => qLabel(i.q)).join(", "))}</span></td><td class="r">${e(fmt(x.sum))}</td></tr>`).join("")}<tr class="tot"><td>Offen gesamt</td><td class="r">${e(fmt(r.open.reduce((a, x) => a + x.rest, 0)))}</td></tr></table>` : "<p>Keine offenen Beiträge.</p>"}
 <div class="sign"><div>Kassenwart</div><div>Kassenprüfer</div></div>
 </body></html>`;
 }
@@ -93,10 +91,8 @@ export function viewReport() {
   const openSum = r.open.reduce((a, x) => a + x.rest, 0);
   const actions = h("div", { class: "actions" },
     h("button", { class: "btn", type: "button", onclick: () => copyText(reportText(r)) }, icon("copy"), "Als Text kopieren"),
-    S.dl ? h("button", { class: "btn primary", type: "button", onclick: async () => {
-      try { const res = await S.dl.save({ filename: `kassenbericht-${r.year}-wesselbleker-prinzen.html`, data: new Blob([reportHtml(r)], { type: "text/html" }) }); if (res?.status === "saved") toast("Bericht gespeichert"); }
-      catch (x) { if (x?.code !== "cancelled") toast("Speichern hat nicht geklappt."); }
-    } }, icon("dl"), "Zum Drucken speichern") : null);
+    S.dl ? h("button", { class: "btn primary", type: "button", onclick: () => saveFile(`kassenbericht-${r.year}-wesselbleker-prinzen.html`, new Blob([reportHtml(r)], { type: "text/html" }), "Bericht gespeichert") },
+      icon("dl"), "Zum Drucken speichern") : null);
   return [
     h("section", { class: "card" },
       h("div", { class: "card-h" }, h("div", null, h("div", { class: "eyebrow" }, r.complete ? "Geschäftsjahr" : `Zwischenstand vom ${fmtDate(todayISO())}`), h("h2", null, `Kassenbericht ${r.year}`)), actions),
@@ -119,7 +115,7 @@ export function viewReport() {
         h("table", null, h("tbody", null, r.topPayees.map(([p, v]) => h("tr", null, h("td", null, p), h("td", { class: "r" }, fmt(v))))))) : null),
     h("section", { class: "card" }, h("div", { class: "card-h" }, h("h3", null, "Mitgliedsbeiträge"), h("span", { class: "sub amt" }, `${fmt(r.ist)} von ${fmt(r.soll)} fällig`)),
       h("div", { class: "progress" }, h("div", { class: "track" }, h("div", { class: "fill", style: `width:${r.soll ? Math.min(100, r.ist / r.soll * 100).toFixed(1) : 0}%` }))),
-      r.openBy.length ? h("div", { class: "list", id: "repOpen" }, r.openBy.map(x => h("div", { class: "item" }, h("div", { class: "txt" }, h("span", { class: "t1" }, x.m.name), h("span", { class: "t2" }, x.qs.map(qLabel).join(", "))), h("span", { class: "amt neg" }, fmt(x.rest)))),
+      r.openBy.length ? h("div", { class: "list", id: "repOpen" }, r.openBy.map(x => h("div", { class: "item" }, h("div", { class: "txt" }, h("span", { class: "t1" }, x.m.name), h("span", { class: "t2" }, x.items.map(i => qLabel(i.q)).join(", "))), h("span", { class: "amt neg" }, fmt(x.sum)))),
         h("div", { class: "group-h" }, h("span", null, "Offen gesamt"), h("span", { class: "amt" }, fmt(openSum))))
         : h("p", { class: "sub" }, r.soll ? "Alle fälligen Beiträge sind bezahlt." : "In diesem Jahr ist noch kein Beitrag fällig."))
   ];

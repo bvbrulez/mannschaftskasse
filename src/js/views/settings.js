@@ -1,7 +1,8 @@
 // Ansicht Einstellungen und Fehlertexte
 import { go } from "../app/router.js";
 import { feeFor, feeHistory, firstChangeableQuarter, focusQuarter } from "../core/calc.js";
-import { centsToInput, fmt, qLabel, qNext, toCents } from "../core/format.js";
+import { parseAmount } from "../core/bankcsv.js";
+import { centsToInput, fmt, qLabel, qNext } from "../core/format.js";
 import { S, toast, toastDone } from "../core/state.js";
 import { openDeleted } from "../dialogs/history.js";
 import { fmtIban } from "../dialogs/reminder.js";
@@ -19,7 +20,7 @@ export function viewSettings(first) {
   const form = h("form", { class: "card", onsubmit: async e => {
     e.preventDefault();
     const v = id => form.querySelector("#" + id).value;
-    const fee = toCents(v("setFee")), ob = toCents(v("setBank")), op = toCents(v("setPaypal")), sq = v("setStart");
+    const fee = parseAmount(v("setFee")), ob = parseAmount(v("setBank")), op = parseAmount(v("setPaypal")), sq = v("setStart");
     if (!(fee > 0)) return showErr(err, "Gib den Quartalsbeitrag als Betrag an, z. B. 30,00.");
     let hist = first ? [{ from: sq, fee }] : feeHistory(s);
     if (!first && fee !== curFee) { const from = v("setFeeFrom"); hist = hist.filter(e => e.from < from).concat({ from, fee }); }
@@ -35,7 +36,7 @@ export function viewSettings(first) {
     h("div", { class: "formgrid" },
       fld("Mannschaftsname", "setTeam", s.teamName, { maxlength: "60" }, true),
       fld(first ? "Beitrag pro Quartal (€)" : `Beitrag pro Quartal (€), aktuell ${qLabel(focusQuarter())}`, "setFee", curFee ? centsToInput(curFee) : "", { inputmode: "decimal", placeholder: "30,00", required: true,
-        oninput: e => { feeFrom.hidden = toCents(e.target.value) === curFee; } }),
+        oninput: e => { feeFrom.hidden = parseAmount(e.target.value) === curFee; } }),
       first ? null : feeFrom,
       h("label", { class: "f" }, "Startquartal", h("select", { id: "setStart" }, ["2027-Q1", "2027-Q2", "2027-Q3", "2027-Q4"].map(q => opt(q, qLabel(q), q === s.startQuarter)))),
       fld("Anfangsstand Bankkonto (€)", "setBank", centsToInput(s.openingBank), { inputmode: "decimal" }),
@@ -50,10 +51,10 @@ export function viewSettings(first) {
       fld("PayPal (E-Mail oder paypal.me-Link)", "setPaypalAddr", s.payPaypal || "", { maxlength: "120", autocomplete: "off" }, true)),
     err, h("div", { class: "actions" }, h("button", { class: "btn primary", type: "submit" }, first ? "Weiter zu den Mitgliedern" : "Speichern")));
   if (first) return form;
-  const membersCard = h("button", { class: "card item", type: "button", style: "display:flex;padding:16px;background:var(--surface);border:0", onclick: () => go("mitglieder") },
-    h("div", { class: "ic av" }, icon("users")), h("div", { class: "txt" }, h("span", { class: "t1" }, "Mitglieder verwalten"), h("span", { class: "t2" }, `${S.members.length} im Team · anlegen, bearbeiten, Austritt eintragen`)), h("span", { class: "sub" }, "›"));
-  const deletedCard = S.history ? h("button", { class: "card item", type: "button", id: "openDeleted", style: "display:flex;padding:16px;background:var(--surface);border:0", onclick: openDeleted },
-    h("div", { class: "ic av" }, icon("list")), h("div", { class: "txt" }, h("span", { class: "t1" }, "Gelöschte Buchungen"), h("span", { class: "t2" }, "ansehen und wiederherstellen · der Verlauf einer Buchung steht in der Buchung selbst")), h("span", { class: "sub" }, "›")) : null;
+  const navCard = (ic, t1, t2, onclick, id) => h("button", { class: "card item", type: "button", id, style: "display:flex;padding:16px;background:var(--surface);border:0", onclick },
+    h("div", { class: "ic av" }, icon(ic)), h("div", { class: "txt" }, h("span", { class: "t1" }, t1), h("span", { class: "t2" }, t2)), h("span", { class: "sub" }, "›"));
+  const membersCard = navCard("users", "Mitglieder verwalten", `${S.members.length} im Team · anlegen, bearbeiten, Austritt eintragen`, () => go("mitglieder"));
+  const deletedCard = S.history ? navCard("list", "Gelöschte Buchungen", "ansehen und wiederherstellen · der Verlauf einer Buchung steht in der Buchung selbst", openDeleted, "openDeleted") : null;
   return [membersCard, deletedCard, form, S.password ? accessCard() : h("section", { class: "card" }, h("h3", null, "Lesezugriff für Prinzen"),
     h("p", { class: "sub" }, "Teile diese Seite über „Teilen“ und lade die Prinzen mit der Rolle „Kann ansehen“ ein. Sie melden sich mit ihrem Claude-Konto an, sehen alles und können nichts ändern. Wer nicht eingeladen oder nicht angemeldet ist, sieht keine Kassendaten."))];
 }

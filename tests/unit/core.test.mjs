@@ -4,9 +4,10 @@ import { test, beforeEach, afterEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { S } from "../../src/js/core/state.js";
 import { feeStatus, firstChangeableQuarter, firstUnpaidQuarter, focusQuarter, isDue, memberOwes, openByMember, openDues, quarters, sumOf } from "../../src/js/core/calc.js";
-import { centsToInput, fmtDate, qStartISO, toCents, todayISO } from "../../src/js/core/format.js";
+import { parseAmount } from "../../src/js/core/bankcsv.js";
+import { centsToInput, fmtDate, qStartISO, todayISO } from "../../src/js/core/format.js";
 import { avInit, displayName, fullName, memberName, sortedMembers } from "../../src/js/core/names.js";
-import { birthdayOf, phoneOf, privOf } from "../../src/js/core/private.js";
+import { birthdayOf, phoneOf } from "../../src/js/core/private.js";
 
 const at = iso => { mock.timers.reset(); mock.timers.enable({ apis: ["Date"], now: new Date(iso + "T10:00:00") }); };
 
@@ -106,11 +107,12 @@ test("Summen nach Art und Bedingung", () => {
 
 /* ---------- Formate ---------- */
 test("Beträge eingeben: Komma, Tausenderpunkte, Euro-Zeichen, Leerzeichen; Unsinn wird NaN", () => {
-  assert.equal(toCents("  1.234,56 € "), 123456);
-  assert.equal(toCents("0,1"), 10);
-  assert.equal(toCents("12"), 1200);
-  assert.equal(toCents("19,999"), 2000);
-  assert.ok(Number.isNaN(toCents("zwölf")));
+  assert.equal(parseAmount("  1.234,56 € "), 123456);
+  assert.equal(parseAmount("0,1"), 10);
+  assert.equal(parseAmount("12"), 1200);
+  assert.equal(parseAmount("45.50"), 4550); // Punkt als Dezimalzeichen (englische Handy-Tastatur)
+  assert.equal(parseAmount("19,999"), 2000);
+  assert.ok(Number.isNaN(parseAmount("zwölf")));
   assert.equal(centsToInput(4550), "45,50");
   assert.equal(centsToInput(null), "0,00");
 });
@@ -127,9 +129,9 @@ test("Namen: Anzeige, voller Name, Initialen, Sortierung nach Nachname", () => {
   assert.equal(displayName("", "Muster"), "Muster");
   assert.equal(fullName(S.members[0]), "Anton Muster");
   assert.equal(avInit(S.members[1]), "JB");
-  assert.equal(avInit({ name: "Ärger, Özil" }), "ÖÄ");
-  assert.equal(avInit({ name: "" }), "?");
-  S.members.push({ id: "c", name: "Ärger, Bodo" });
+  assert.equal(avInit({ firstName: "Özil", lastName: "Ärger" }), "ÖÄ");
+  assert.equal(avInit({ firstName: "", lastName: "" }), "?");
+  S.members.push({ id: "c", name: "Ärger, Bodo", firstName: "Bodo", lastName: "Ärger" });
   assert.deepEqual(sortedMembers().map(m => m.id), ["c", "b", "a"]);   // „Ärger“ vor „Beispiel“ (deutsche Sortierung)
 });
 
@@ -138,12 +140,14 @@ test("Ehemalige Mitglieder in alten Buchungen", () => {
   assert.equal(memberName("weg"), "Ehemaliges Mitglied");
 });
 
-test("Private Daten: aus „private“, sonst alte Felder am Mitglied", () => {
+test("Private Daten nur aus „private“, nie aus Feldern am Mitglied", () => {
   const m = { id: "a", birthDate: "1975-05-20", phone: "0171" };
-  assert.deepEqual(privOf(m), { birthDate: "1975-05-20", phone: "0171" });
-  assert.equal(birthdayOf(m), "05-20");
-  S.priv = { a: { birthDate: null, phone: "0172" } };
+  S.priv = {};
+  assert.equal(phoneOf(m), null);
+  assert.equal(birthdayOf(m), null);
+  S.priv = { a: { birthDate: "1975-05-20", phone: "0172" } };
   assert.equal(phoneOf(m), "0172");
+  assert.equal(birthdayOf(m), "05-20");
   assert.equal(birthdayOf({ id: "x", birthday: "12-24" }), "12-24");
   assert.equal(birthdayOf({ id: "y" }), null);
 });

@@ -1,6 +1,6 @@
 // Ansicht Beiträge
 import { go, render } from "../app/router.js";
-import { feeFor, feeStatus, focusQuarter, memberOwes, paidFor, quarters } from "../core/calc.js";
+import { feeFor, feeStatus, feeTx, focusQuarter, memberOwes, paidFor, quarters } from "../core/calc.js";
 import { ACCOUNTS } from "../core/constants.js";
 import { fmt, fmtDate, qLabel, qOf, todayISO } from "../core/format.js";
 import { avatar, sortedMembers } from "../core/names.js";
@@ -52,12 +52,10 @@ export function viewDues() {
 }
 
 export function showPayments(m, q) {
-  const list = S.tx.filter(t => t.type === "in" && t.category === "Mitgliedsbeitrag" && t.memberId === m.id && t.quarter === q);
-  const d = document.getElementById("dlg");
-  d.replaceChildren(h("form", { method: "dialog" }, h("div", { class: "grab" }),
+  const list = feeTx(m.id, q);
+  Sheet.show(h("form", { method: "dialog" }, h("div", { class: "grab" }),
     h("h3", null, `${m.name} · ${qLabel(q)}`),
     h("div", { class: "list" }, list.map(t => h("button", { class: "item", type: "button", onclick: () => { openTx(t); } },
       h("div", { class: "ic in" }, icon("in")), h("div", { class: "txt" }, h("span", { class: "t1" }, t.note || "Mitgliedsbeitrag"), h("span", { class: "t2" }, `${fmtDate(t.date)} · auf ${ACCOUNTS[t.account]}`)), h("span", { class: "amt pos" }, fmt(t.amount))))),
     h("div", { class: "actions" }, h("button", { class: "btn", type: "button", onclick: () => Sheet.close() }, "Schließen"))));
-  Sheet.open();
 }

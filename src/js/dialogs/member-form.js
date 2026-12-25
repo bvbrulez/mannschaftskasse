@@ -1,21 +1,21 @@
 // Mitglied anlegen und bearbeiten
+import { startQ } from "../core/calc.js";
 import { qLabel, qNext, todayISO } from "../core/format.js";
-import { displayName, firstOf, lastOf } from "../core/names.js";
+import { displayName } from "../core/names.js";
 import { birthDateOf, phoneOf } from "../core/private.js";
 import { S, toastDone } from "../core/state.js";
 import { removeWithUndo } from "../core/undo.js";
 import { h, opt } from "../ui/dom.js";
-import { Sheet } from "../ui/sheet.js";
+import { Sheet, closeBtn, sheetHead } from "../ui/sheet.js";
 import { showErr, writeErr } from "../views/settings.js";
 
 /* ---------- Mitglied bearbeiten ---------- */
 export function openMember(m) {
   const editing = !!m.id;
-  const d = document.getElementById("dlg");
   const err = h("p", { class: "err", hidden: true });
-  const qs = []; for (let q = S.settings.startQuarter || "2027-Q1", i = 0; i < 16; i++, q = qNext(q)) qs.push(q);
-  const first = h("input", { id: "mFirst", required: true, maxlength: "40", autocomplete: "off", value: m.id ? firstOf(m) : "" });
-  const last = h("input", { id: "mLast", required: true, maxlength: "40", autocomplete: "off", value: m.id ? lastOf(m) : "" });
+  const qs = []; for (let q = startQ(), i = 0; i < 16; i++, q = qNext(q)) qs.push(q);
+  const first = h("input", { id: "mFirst", required: true, maxlength: "40", autocomplete: "off", value: m.firstName || "" });
+  const last = h("input", { id: "mLast", required: true, maxlength: "40", autocomplete: "off", value: m.lastName || "" });
   const join = h("select", { id: "mJoin" }, qs.map(q => opt(q, qLabel(q), q === (m.joinQuarter || S.settings.startQuarter))));
   const leave = h("select", { id: "mLeave" }, opt("", "weiterhin aktiv", !m.leaveQuarter), qs.map(q => opt(q, qLabel(q), q === m.leaveQuarter)));
   const jersey = h("input", { id: "mJersey", inputmode: "numeric", maxlength: "3", placeholder: "z. B. 7", autocomplete: "off", value: m.jersey ?? "" });
@@ -54,8 +54,7 @@ export function openMember(m) {
       if (id && (birth.value || ph || S.priv[id])) await S.db.doc("private/" + id).set({ birthDate: birth.value || null, phone: ph || null }); Sheet.close(); toastDone(editing ? "Mitglied gespeichert" : "Mitglied angelegt"); }
     catch (x) { showErr(err, writeErr(x)); }
   } },
-    h("div", { class: "grab" }),
-    h("div", { class: "card-h" }, h("h3", null, editing ? "Mitglied bearbeiten" : "Mitglied hinzufügen"), h("button", { class: "btn small", type: "button", onclick: () => Sheet.close() }, "Abbrechen")),
+    sheetHead(editing ? "Mitglied bearbeiten" : "Mitglied hinzufügen", closeBtn("Abbrechen")),
     h("div", { class: "formgrid" },
       h("label", { class: "f" }, "Vorname", first), h("label", { class: "f" }, "Nachname", last),
       h("label", { class: "f" }, "Trikotnummer", jersey), h("label", { class: "f" }, "Geburtsdatum", birth),
@@ -67,5 +66,5 @@ export function openMember(m) {
       editing ? h("button", { class: "btn danger", type: "button", style: "margin-right:auto", onclick: () => hasTx ? confirmBox.hidden = false : del() }, "Löschen") : null,
       h("button", { class: "btn primary", type: "submit" }, "Speichern")));
   jersey.addEventListener("input", () => { delete form.dataset.twinOk; });
-  d.replaceChildren(form); Sheet.open(); if (!editing) first.focus();
+  Sheet.show(form); if (!editing) first.focus();
 }

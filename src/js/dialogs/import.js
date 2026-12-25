@@ -1,12 +1,12 @@
 // Kontoauszug (CSV) importieren: Umsätze einlesen, Vorschläge machen, ausgewählte als Buchungen anlegen.
-import { feeFor, memberOwes, paidFor } from "../core/calc.js";
+import { feeFor, memberOwes, paidFor, startQ } from "../core/calc.js";
 import { ACCOUNTS, CAT_IN, CAT_OUT } from "../core/constants.js";
 import { fmt, fmtDate, qLabel, qNext, qOf, qStartISO } from "../core/format.js";
 import { decode, guessCategory, looksLikeTransfer, matchMember, parseStatement, quarterHint, rowRef } from "../core/bankcsv.js";
 import { fullName, sortedMembers } from "../core/names.js";
 import { S, toastDone } from "../core/state.js";
 import { h, icon, opt } from "../ui/dom.js";
-import { Sheet } from "../ui/sheet.js";
+import { Sheet, closeBtn, sheetHead } from "../ui/sheet.js";
 import { showErr, writeErr } from "../views/settings.js";
 
 const MAX_ROWS = 500;
@@ -37,7 +37,7 @@ function suggest(row, account, firstDay) {
  * `pending` zählt, was dieser Import schon verteilt hat. Ein Rest landet im letzten Quartal.
  */
 function allocate(m, amount, hint, pending, date) {
-  const start = S.settings.startQuarter || "2027-Q1";
+  const start = startQ();
   let q = hint && hint >= start ? hint : (m.joinQuarter > start ? m.joinQuarter : start);
   const out = []; let left = amount;
   for (let i = 0; i < 24 && left > 0; i++, q = qNext(q)) {
@@ -56,10 +56,7 @@ function allocate(m, amount, hint, pending, date) {
 }
 
 export function openImport() {
-  const d = document.getElementById("dlg");
-  d.classList.add("wide");
-  d.addEventListener("close", () => d.classList.remove("wide"), { once: true });
-  const firstDay = qStartISO(S.settings.startQuarter || "2027-Q1");
+  const firstDay = qStartISO(startQ());
   const err = h("p", { class: "err", hidden: true });
   const accSel = h("select", { id: "impAcc", onchange: () => analyse() }, Object.entries(ACCOUNTS).map(([v, l]) => opt(v, l, v === "bank")));
   const list = h("div", { class: "list imp-list" });
@@ -179,12 +176,10 @@ export function openImport() {
       analyse(); // bereits angelegte erscheinen jetzt als „schon gebucht“
     }
   } },
-    h("div", { class: "grab" }),
-    h("div", { class: "card-h" }, h("h3", null, "Kontoauszug importieren"), h("button", { class: "btn small", type: "button", onclick: () => Sheet.close() }, "Abbrechen")),
+    sheetHead("Kontoauszug importieren", closeBtn("Abbrechen")),
     h("p", { class: "sub" }, "Exportiere die Umsätze im Online-Banking oder bei PayPal (Aktivitäten → Kontoauszüge) als CSV. Die App schlägt für jeden Umsatz eine Buchung vor; du prüfst und wählst aus. Nichts wird ohne dein Bestätigen gebucht."),
     h("div", { class: "formgrid" }, h("label", { class: "f" }, "Auszug von", accSel), h("div", { class: "f" }, h("span", null, "Datei"), pick)),
     fileIn, colBox, summary, list, err,
     h("div", { class: "actions" }, submit));
-  d.replaceChildren(form);
-  Sheet.open();
+  Sheet.show(form, true);
 }

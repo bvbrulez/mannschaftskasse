@@ -6,7 +6,7 @@ import { fmt, fmtDate, qLabel } from "../core/format.js";
 import { memberName } from "../core/names.js";
 import { S, toast } from "../core/state.js";
 import { h } from "../ui/dom.js";
-import { Sheet } from "../ui/sheet.js";
+import { Sheet, closeBtn, sheetHead } from "../ui/sheet.js";
 import { writeErr } from "../views/settings.js";
 
 const TYPE = { in: "Einnahme", out: "Ausgabe", transfer: "Umbuchung" };
@@ -58,14 +58,8 @@ async function restore(id, data, label) {
 }
 
 function sheet(title, back, body) {
-  const d = document.getElementById("dlg");
-  if (!d.classList.contains("wide")) { d.classList.add("wide"); d.addEventListener("close", () => d.classList.remove("wide"), { once: true }); }
-  d.replaceChildren(h("div", { class: "history" },
-    h("div", { class: "grab" }),
-    h("div", { class: "card-h" }, h("h3", null, title),
-      h("button", { class: "btn small", type: "button", onclick: back || (() => Sheet.close()) }, back ? "Zurück" : "Schließen")),
-    body));
-  Sheet.open();
+  Sheet.show(h("div", { class: "history" },
+    sheetHead(title, back ? h("button", { class: "btn small", type: "button", onclick: back }, "Zurück") : closeBtn()), body), true);
 }
 const loading = () => h("p", { class: "sub", id: "histLoading" }, "Lädt …");
 const failed = x => h("p", { class: "err" }, x?.code === "invalid_argument" ? "Den Verlauf darf nur der Kassenwart sehen." : "Der Verlauf ist gerade nicht erreichbar. Versuche es gleich noch einmal.");

@@ -3,7 +3,8 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { S } from "../../src/js/core/state.js";
 import { balances, feeFor, feeHistory, feeStatus, openDues, paidFor } from "../../src/js/core/calc.js";
-import { fmt, qLabel, qNext, qOf, toCents } from "../../src/js/core/format.js";
+import { parseAmount } from "../../src/js/core/bankcsv.js";
+import { fmt, qLabel, qNext, qOf } from "../../src/js/core/format.js";
 import { splitName } from "../../src/js/core/names.js";
 
 beforeEach(() => {
@@ -16,8 +17,8 @@ test("Quartale und Beträge", () => {
   assert.equal(qOf("2027-05-10"), "2027-Q2");
   assert.equal(qNext("2027-Q4"), "2028-Q1");
   assert.equal(qLabel("2027-Q3"), "Q3 2027");
-  assert.equal(toCents("45,50"), 4550);
-  assert.equal(toCents("1.234,5"), 123450);
+  assert.equal(parseAmount("45,50"), 4550);
+  assert.equal(parseAmount("1.234,5"), 123450);
 });
 
 test("Namen trennen", () => {

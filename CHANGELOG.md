@@ -4,6 +4,9 @@ Alle nennenswerten Änderungen an der Kasse, neueste zuerst. Die Versionsnummern
 
 ## Unveröffentlicht
 
+### Behoben
+- Beträge mit Punkt als Dezimalzeichen („45.50“) wurden 100-fach gebucht; jetzt gelten sie als 45,50 €
+
 ## 1.1.1 – 2026-12-21
 
 ### Geändert

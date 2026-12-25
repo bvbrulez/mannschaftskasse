@@ -2,7 +2,7 @@
 import { fmt, fmtDate } from "../core/format.js";
 import { S } from "../core/state.js";
 import { h, icon } from "../ui/dom.js";
-import { Sheet } from "../ui/sheet.js";
+import { Sheet, closeBtn, sheetHead } from "../ui/sheet.js";
 
 /* ---------- Belege ---------- */
 export const RC_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
@@ -51,9 +51,7 @@ export function rcThumb(r, onRemove) {
   return h("div", { class: "rcpt" }, a, onRemove ? h("button", { class: "x", type: "button", "aria-label": "Beleg entfernen", onclick: onRemove }, "×") : null);
 }
 export function showReceipts(t) {
-  const d = document.getElementById("dlg");
-  d.replaceChildren(h("form", { method: "dialog" }, h("div", { class: "grab" }),
-    h("div", { class: "card-h" }, h("h3", null, t.note || t.category), h("button", { class: "btn small", type: "button", onclick: () => Sheet.close() }, "Schließen")),
+  Sheet.show(h("form", { method: "dialog" }, sheetHead(t.note || t.category, closeBtn()),
     h("p", { class: "sub" }, `${fmtDate(t.date)} · ${t.category}${t.payee ? " · an " + t.payee : ""} · ${fmt(t.amount)}`),
     h("div", { class: "rcpt-big" }, (t.receipts || []).map(r => {
       if (r.type === "application/pdf") return withUrl(h("a", { class: "btn", target: "_blank", rel: "noopener" }, icon("doc"), r.name || "PDF-Beleg öffnen"), "href", r);
@@ -61,5 +59,4 @@ export function showReceipts(t) {
       img.addEventListener("error", () => img.replaceWith(h("p", { class: "sub" }, "Dieser Beleg ist für dich nicht abrufbar.")), { once: true });
       return withUrl(h("a", { target: "_blank", rel: "noopener" }, img), "href", r);
     }))));
-  Sheet.open();
 }

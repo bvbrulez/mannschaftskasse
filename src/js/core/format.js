@@ -9,6 +9,4 @@ export const qOf = iso => { const [y, m] = iso.split("-").map(Number); return `$
 export const qNext = q => { let [y, n] = q.split("-Q").map(Number); n++; if (n > 4) { n = 1; y++; } return `${y}-Q${n}`; };
 export const qLabel = q => { const [y, n] = q.split("-Q"); return `Q${n} ${y}`; };
 export const qStartISO = q => { const [y, n] = q.split("-Q").map(Number); return `${y}-${String((n - 1) * 3 + 1).padStart(2, "0")}-01`; };
-export const toCents = s => { const v = Number(String(s).trim().replace(/\s|€/g, "").replace(/\./g, "").replace(",", ".")); return Number.isFinite(v) ? Math.round(v * 100) : NaN; };
 export const centsToInput = c => ((c || 0) / 100).toFixed(2).replace(".", ",");
-export const initials = n => n.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join("").toUpperCase();

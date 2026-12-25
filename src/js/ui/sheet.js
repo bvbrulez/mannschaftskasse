@@ -83,5 +83,13 @@ export const Sheet = (() => {
   d.addEventListener("pointercancel", release);
   d.addEventListener("cancel", e => { e.preventDefault(); close(); }); // Esc
   d.addEventListener("click", e => { if (e.target === d && !suppressClick) close(); });  // Tipp auf den Hintergrund
-  return { open, close };
+  // Inhalt einsetzen und öffnen; wide: breite Variante, bis das Blatt zugeht
+  function show(node, wide) {
+    if (wide && !d.classList.contains("wide")) { d.classList.add("wide"); d.addEventListener("close", () => d.classList.remove("wide"), { once: true }); }
+    d.replaceChildren(node); open();
+  }
+  return { open, close, show };
 })();
+export const closeBtn = (label = "Schließen") => h("button", { class: "btn small", type: "button", onclick: () => Sheet.close() }, label);
+// Griff und Kopfzeile eines Blatts: Titel, rechts die Knöpfe
+export const sheetHead = (title, ...btns) => [h("div", { class: "grab" }), h("div", { class: "card-h" }, h("h3", null, title), ...btns)];

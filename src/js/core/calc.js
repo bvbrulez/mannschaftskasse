@@ -14,13 +14,14 @@ export function feeFor(q, s = S.settings) {
   for (const e of list) if (e.from <= q) f = e.fee;
   return f;
 }
+export const startQ = () => S.settings?.startQuarter || "2027-Q1";
 // Eine Beitragsänderung darf frühestens im nächsten, noch nicht begonnenen Quartal gelten.
 export function firstChangeableQuarter() {
-  const st = S.settings?.startQuarter || "2027-Q1", next = qNext(qOf(todayISO()));
+  const st = startQ(), next = qNext(qOf(todayISO()));
   return next > st ? next : st;
 }
 export function quarters() {
-  const st = S.settings?.startQuarter || "2027-Q1";
+  const st = startQ();
   const cur = qOf(todayISO());
   let end = st; for (let i = 0; i < 3; i++) end = qNext(end);
   if (cur > end) end = cur;
@@ -30,7 +31,8 @@ export function quarters() {
 export const focusQuarter = () => { const qs = quarters(), cur = qOf(todayISO()); return qs.includes(cur) ? cur : (cur < qs[0] ? qs[0] : qs[qs.length - 1]); };
 export const isDue = q => qStartISO(q) <= todayISO();
 export const memberOwes = (m, q) => (m.joinQuarter || "0") <= q && (!m.leaveQuarter || q <= m.leaveQuarter);
-export const paidFor = (mid, q) => S.tx.filter(t => t.type === "in" && t.category === "Mitgliedsbeitrag" && t.memberId === mid && t.quarter === q).reduce((a, t) => a + t.amount, 0);
+export const feeTx = (mid, q) => S.tx.filter(t => t.type === "in" && t.category === "Mitgliedsbeitrag" && t.memberId === mid && t.quarter === q);
+export const paidFor = (mid, q) => feeTx(mid, q).reduce((a, t) => a + t.amount, 0);
 export function balances(beforeISO) {
   const b = { bank: S.settings?.openingBank || 0, paypal: S.settings?.openingPaypal || 0 };
   for (const t of S.tx) {
@@ -42,19 +44,21 @@ export function balances(beforeISO) {
   return b;
 }
 export function openDues() {
-  let sum = 0; const who = [];
-  for (const m of S.members) for (const q of quarters()) {
+  let sum = 0; const who = [], qs = quarters();
+  for (const m of S.members) for (const q of qs) {
     if (!isDue(q) || !memberOwes(m, q)) continue;
     const rest = feeFor(q) - paidFor(m.id, q);
     if (rest > 0) { sum += rest; who.push({ m, q, rest }); }
   }
   return { sum, who };
 }
-export function openByMember() {
+/** Offene Beiträge [{ m, q, rest }] je Person zusammenfassen, höchste Summe zuerst. */
+export function byMember(list) {
   const by = new Map();
-  for (const x of openDues().who) { const e = by.get(x.m.id) || { m: x.m, items: [], sum: 0 }; e.items.push({ q: x.q, rest: x.rest }); e.sum += x.rest; by.set(x.m.id, e); }
+  for (const x of list) { const e = by.get(x.m.id) || { m: x.m, items: [], sum: 0 }; e.items.push({ q: x.q, rest: x.rest }); e.sum += x.rest; by.set(x.m.id, e); }
   return [...by.values()].sort((a, b) => b.sum - a.sum || a.m.name.localeCompare(b.m.name, "de"));
 }
+export const openByMember = () => byMember(openDues().who);
 /** Ältestes Quartal, in dem beim Mitglied noch etwas fehlt (fällig oder künftig). Nachzahlungen
  *  gehören dorthin: Wer im August für Q1 zahlt, bekommt Q1 als bezahlt angerechnet. */
 export function firstUnpaidQuarter(m) {
