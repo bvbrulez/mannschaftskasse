@@ -18,12 +18,12 @@
     "test:e2e": "playwright test"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "^0.6.3",
+    "@electric-sql/pglite": "^0.6.4",
     "@playwright/test": "^1.66.1",
     "esbuild": "0.28.2",
-    "sass": "2.1.0"
+    "sass": "2.3.0"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.1"
+    "@supabase/supabase-js": "^2.121.0"
   }
 }
